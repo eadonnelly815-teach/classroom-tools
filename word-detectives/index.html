@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Detectives: Nouns, Verbs &amp; Adjectives</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F4F1FF; --ink:#26213B; --muted:#6C6688; --card:#fff; --line:#DDD6F3;
+  --noun:#2F6FED; --noun-d:#1F52BC; --noun-l:#E3ECFF;
+  --verb:#E5484D; --verb-d:#B9343A; --verb-l:#FDE6E7;
+  --adj:#1F9D5C; --adj-d:#147444; --adj-l:#DDF5E8;
+  --good:#1F9D5C; --bad:#E5484D; --sun:#FFC93C; --grape:#6E56CF; --grape-d:#5240A8;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:'Fredoka',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);
+  -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;border:none;background:none}
+
+.app{height:100vh;height:100dvh;display:grid;grid-template-rows:auto 1fr auto auto;max-width:1500px;margin:0 auto;padding:14px 20px 16px;gap:10px}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:clamp(22px,2.4vw,32px);display:flex;align-items:center;gap:8px;white-space:nowrap}
+.brand .mag{font-size:1.1em}
+.levels{display:flex;background:#fff;border:3px solid var(--line);border-radius:999px;padding:4px;gap:4px;margin:0 auto}
+.lvl{border-radius:999px;padding:8px 16px;font-size:clamp(15px,1.4vw,19px);font-weight:600;color:var(--muted);white-space:nowrap}
+.lvl[aria-pressed="true"]{background:var(--grape);color:#fff}
+.right{display:flex;align-items:center;gap:10px}
+.stars{background:#fff;border:3px solid var(--line);border-radius:999px;padding:6px 16px;font-size:clamp(17px,1.6vw,22px);font-weight:600;white-space:nowrap}
+.stars.bump{animation:bump .5s ease}
+@keyframes bump{40%{transform:scale(1.18)}}
+.icon{width:50px;height:50px;border-radius:50%;border:3px solid var(--line);background:#fff;font-size:22px;display:grid;place-items:center}
+.icon:active{transform:scale(.94)}
+
+/* sentence */
+.stage{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;gap:18px}
+.task{font-size:clamp(20px,2.2vw,30px);font-weight:600;color:var(--muted);text-align:center}
+.task b.n{color:var(--noun)} .task b.v{color:var(--verb)} .task b.a{color:var(--adj)}
+.sentence-wrap{display:flex;align-items:center;gap:16px;max-width:100%}
+.sentence{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;row-gap:clamp(14px,2vh,26px);column-gap:clamp(6px,.8vw,12px);
+  font-family:'Andika','Fredoka',sans-serif;font-size:clamp(40px,min(5.6vw,9vh),96px);line-height:1.15;font-weight:700}
+.tok{display:inline-flex;align-items:baseline}
+.w{position:relative;padding:.06em .22em .1em;border-radius:.28em;border:4px solid transparent;font-family:inherit;font-weight:inherit;
+  transition:background .15s,color .15s,transform .1s,border-color .15s}
+.w:active{transform:scale(.96)}
+.w:hover{background:rgba(110,86,207,.08)}
+.w.m-n{background:var(--noun);color:#fff} .w.m-v{background:var(--verb);color:#fff} .w.m-a{background:var(--adj);color:#fff}
+.p{margin-left:-.2em}
+.badge{position:absolute;top:-.55em;right:-.5em;width:1.5em;height:1.5em;border-radius:50%;font-size:.36em;font-weight:700;display:grid;place-items:center;
+  color:#fff;border:3px solid #fff;font-family:'Fredoka',sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.w.ok .badge{background:var(--good)}
+.w.bad .badge{background:var(--bad)}
+.w.bad{animation:shake .45s ease}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.w.reveal{animation:glow 1s ease 2}
+@keyframes glow{50%{box-shadow:0 0 0 8px rgba(255,201,60,.6)}}
+.w.flash{animation:flash 1.2s ease 2}
+@keyframes flash{50%{box-shadow:0 0 0 8px rgba(255,201,60,.8)}}
+.speak{flex:none}
+
+/* feedback */
+.feedback{min-height:0;max-height:34vh;overflow:auto;display:none;flex-direction:column;gap:10px;padding:2px}
+.feedback.on{display:flex}
+.summary{font-size:clamp(22px,2.3vw,32px);font-weight:700;text-align:center}
+.summary.good{color:var(--good)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:10px}
+.card{background:#fff;border:3px solid var(--line);border-left-width:12px;border-radius:18px;padding:12px 16px;display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%}
+.card.n{border-left-color:var(--noun)} .card.v{border-left-color:var(--verb)} .card.a{border-left-color:var(--adj)} .card.o{border-left-color:#B7AFD6}
+.card .txt{flex:1;font-family:'Andika','Fredoka',sans-serif;font-size:clamp(17px,1.55vw,22px);line-height:1.35}
+.card .ttl{font-family:'Fredoka',sans-serif;font-weight:700;font-size:clamp(19px,1.75vw,25px);margin-bottom:2px}
+.card .tip{color:var(--muted);margin-top:4px}
+.card .mini{flex:none;width:44px;height:44px;border-radius:50%;background:var(--bg);font-size:20px;display:grid;place-items:center}
+.hiding{background:#FFF6D6;border:3px dashed var(--sun);border-radius:18px;padding:12px 16px;font-size:clamp(19px,1.8vw,25px);font-weight:600;text-align:center}
+
+/* controls */
+.controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px}
+.pens{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.pen{display:flex;align-items:center;gap:10px;border-radius:20px;padding:10px 18px 10px 12px;background:#fff;border:4px solid var(--line);min-height:68px;transition:transform .1s}
+.pen:active{transform:scale(.97)}
+.pen .sw{width:36px;height:36px;border-radius:10px;flex:none}
+.pen .lab{display:flex;flex-direction:column;align-items:flex-start;line-height:1.05}
+.pen .nm{font-size:clamp(20px,1.9vw,27px);font-weight:700}
+.pen .ds{font-size:clamp(13px,1.1vw,16px);color:var(--muted)}
+.pen.n .sw{background:var(--noun)} .pen.v .sw{background:var(--verb)} .pen.a .sw{background:var(--adj)}
+.pen.e .sw{background:#fff;border:3px dashed #B7AFD6;display:grid;place-items:center;font-size:20px}
+.pen[aria-pressed="true"].n{border-color:var(--noun);background:var(--noun-l)}
+.pen[aria-pressed="true"].v{border-color:var(--verb);background:var(--verb-l)}
+.pen[aria-pressed="true"].a{border-color:var(--adj);background:var(--adj-l)}
+.pen[aria-pressed="true"].e{border-color:#8F86B5;background:#EEEAF9}
+.pen[aria-pressed="true"]{transform:translateY(-3px);box-shadow:0 6px 0 rgba(0,0,0,.06)}
+.actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.btn{font-weight:600;border-radius:999px;padding:14px 30px;font-size:clamp(20px,1.9vw,26px);color:#fff;background:var(--grape);box-shadow:0 5px 0 var(--grape-d);transition:transform .08s,box-shadow .08s;white-space:nowrap}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--grape-d)}
+.btn.go{background:var(--good);box-shadow:0 5px 0 var(--adj-d)}
+.btn.go:active{box-shadow:0 1px 0 var(--adj-d)}
+.btn.ghost{background:#fff;color:var(--ink);border:3px solid var(--line);box-shadow:0 5px 0 var(--line)}
+.btn.ghost:active{box-shadow:0 1px 0 var(--line)}
+.btn[hidden]{display:none}
+
+.toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:10px 22px;font-size:20px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
+.toast.on{opacity:1}
+.confetti{position:fixed;top:-20px;width:14px;height:18px;border-radius:3px;z-index:40;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+
+@media (max-width:760px){
+  body{overflow:auto}
+  .app{height:auto;min-height:100vh}
+  .levels{order:3;width:100%;justify-content:center}
+  .lvl{padding:8px 10px}
+  .pen{min-height:58px;padding:8px 12px 8px 10px}
+  .pen .ds{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><span class="mag">🔍</span>Word Detectives</div>
+    <div class="levels" role="group" aria-label="What to find">
+      <button class="lvl" data-lvl="n">Nouns</button>
+      <button class="lvl" data-lvl="nv">Nouns + Verbs</button>
+      <button class="lvl" data-lvl="nva">All three</button>
+    </div>
+    <div class="right">
+      <div class="stars" id="stars" title="Sentences solved by the class">⭐ 0</div>
+      <button class="icon" id="soundBtn" aria-label="Sound on or off">🔊</button>
+      <button class="icon" id="fsBtn" aria-label="Full screen" title="Full screen">⛶</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <div class="task" id="task"></div>
+    <div class="sentence-wrap">
+      <div class="sentence" id="sentence"></div>
+      <button class="icon speak" id="readBtn" aria-label="Read the sentence aloud" title="Read it to me">🗣️</button>
+    </div>
+  </main>
+
+  <section class="feedback" id="feedback" aria-live="polite"></section>
+
+  <footer class="controls">
+    <div class="pens" id="pens">
+      <button class="pen n" data-pen="n"><span class="sw"></span><span class="lab"><span class="nm">Noun</span><span class="ds">naming word</span></span></button>
+      <button class="pen v" data-pen="v"><span class="sw"></span><span class="lab"><span class="nm">Verb</span><span class="ds">action word</span></span></button>
+      <button class="pen a" data-pen="a"><span class="sw"></span><span class="lab"><span class="nm">Adjective</span><span class="ds">describing word</span></span></button>
+      <button class="pen e" data-pen="e"><span class="sw">🧽</span><span class="lab"><span class="nm">Rub out</span><span class="ds">clear a word</span></span></button>
+    </div>
+    <div class="actions">
+      <button class="btn go" id="checkBtn">Check ✓</button>
+      <button class="btn" id="retryBtn" hidden>Try again</button>
+      <button class="btn ghost" id="answerBtn" hidden>Show answer</button>
+      <button class="btn" id="nextBtn">Next ➜</button>
+    </div>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+/* =====================================================================
+   SENTENCES
+   Mark words like this:  [word|type:info]
+     n = noun        info = person, people, place, animal, animals, thing, things
+     N = special name (proper noun), same info as n
+     v = verb        info = what the verb tells us, e.g. "what the dog did"
+     a = adjective   info = the noun it describes, e.g. "dog"
+   Words without brackets are helper words (the, a, to, in ...).
+   ===================================================================== */
+const SENTENCES = [
+  "The [big|a:dog] [dog|n:animal] [ran|v:what the dog did] to the [park|n:place].",
+  "A [tiny|a:frog] [frog|n:animal] [jumped|v:what the frog did] into the [pond|n:place].",
+  "My [sister|n:person] [ate|v:what my sister did] a [red|a:apple] [apple|n:thing].",
+  "The [happy|a:children] [children|n:people] [sang|v:what the children did] a [song|n:thing].",
+  "The [teacher|n:person] [read|v:what the teacher did] a [funny|a:story] [story|n:thing].",
+  "The [fluffy|a:sheep] [sheep|n:animals] [slept|v:what the sheep did] in the [field|n:place].",
+  "[Dad|N:person] [baked|v:what Dad did] a [delicious|a:cake] [cake|n:thing].",
+  "The [cold|a:wind] [wind|n:thing] [blew|v:what the wind did] the [leaves|n:things].",
+  "A [brown|a:bear] [bear|n:animal] [climbed|v:what the bear did] the [tall|a:tree] [tree|n:thing].",
+  "The [boy|n:person] [kicked|v:what the boy did] the [shiny|a:ball] [ball|n:thing].",
+  "[Grandma|N:person] [planted|v:what Grandma did] [pretty|a:flowers] [flowers|n:things] in the [garden|n:place].",
+  "The [hungry|a:cat] [cat|n:animal] [chased|v:what the cat did] a [little|a:mouse] [mouse|n:animal].",
+  "The [noisy|a:bus] [bus|n:thing] [stopped|v:what the bus did] at the [school|n:place].",
+  "We [built|v:what we did] a [huge|a:sandcastle] [sandcastle|n:thing] at the [beach|n:place].",
+  "The [baby|n:person] [laughed|v:what the baby did] at the [silly|a:clown] [clown|n:person].",
+  "A [busy|a:bee] [bee|n:animal] [buzzed|v:what the bee did] around the [yellow|a:flower] [flower|n:thing].",
+  "[Tom|N:person] [painted|v:what Tom did] a [colourful|a:rainbow] [rainbow|n:thing].",
+  "The [old|a:man] [man|n:person] [walked|v:what the man did] his [black|a:dog] [dog|n:animal].",
+  "The [bright|a:sun] [sun|n:thing] [shone|v:what the sun did] over the [blue|a:sea] [sea|n:place].",
+  "My [friend|n:person] [found|v:what my friend did] a [smooth|a:rock] [rock|n:thing].",
+  "The [sleepy|a:owl] [owl|n:animal] [hooted|v:what the owl did] in the [dark|a:forest] [forest|n:place].",
+  "The [girls|n:people] [swam|v:what the girls did] in the [warm|a:pool] [pool|n:place].",
+  "A [green|a:snake] [snake|n:animal] [hid|v:what the snake did] under a [rock|n:thing].",
+  "The [farmer|n:person] [fed|v:what the farmer did] the [pink|a:pigs] [pigs|n:animals].",
+  "[Mum|N:person] [drove|v:what Mum did] the [new|a:car] [car|n:thing] to [Dublin|N:place].",
+  "The [small|a:puppy] [puppy|n:animal] [dug|v:what the puppy did] a [deep|a:hole] [hole|n:thing].",
+  "The [kind|a:nurse] [nurse|n:person] [helped|v:what the nurse did] the [little|a:girl] [girl|n:person].",
+  "[Ducks|n:animals] [swim|v:what ducks do] in the [muddy|a:pond] [pond|n:place].",
+  "The [wet|a:dog] [dog|n:animal] [shook|v:what the dog did] its [fur|n:thing].",
+  "[Children|n:people] [play|v:what children do] on the [long|a:slide] [slide|n:thing].",
+  "The [clever|a:fox] [fox|n:animal] [jumped|v:what the fox did] over the [lazy|a:dog] [dog|n:animal].",
+  "A [loud|a:bell] [bell|n:thing] [rang|v:what the bell did] at the [school|n:place]."
+];
+
+const NAMES = { n:'noun', v:'verb', a:'adjective' };
+const LEVELS = { n:['n'], nv:['n','v'], nva:['n','v','a'] };
+const HELPERS = {
+  article: ['the','a','an'],
+  position: ['to','into','at','in','on','under','over','around','up','down','from','by','near'],
+  owner: ['my','his','her','its','our','their','your'],
+  pronoun: ['we','he','she','they','i','it','you'],
+  joining: ['and','but','or','so','because']
+};
+const $ = id => document.getElementById(id);
+const store = {
+  get(k,d){ try{ const v = localStorage.getItem(k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+
+/* ---------- parsing ---------- */
+function parse(src){
+  const toks = [];
+  const re = /\[([^\]|]+)\|([nNva]):([^\]]+)\]|([^\s\[]+)/g;
+  let m;
+  while((m = re.exec(src))){
+    if(m[1]){
+      const t = m[2];
+      toks.push({ text:m[1], tag: t==='N' ? 'n' : t, proper: t==='N', info:m[3].trim(), punct:'' });
+    } else {
+      const raw = m[4];
+      const core = raw.replace(/[.,!?;:]+$/,'');
+      const punct = raw.slice(core.length);
+      if(!core){ if(toks.length) toks[toks.length-1].punct += punct; continue; }
+      toks.push({ text:core, tag:null, proper:false, info:'', punct });
+    }
+  }
+  return toks;
+}
+
+/* ---------- explanations ---------- */
+const NOUN_KIND = { person:'a person', people:'people', place:'a place', animal:'an animal', animals:'animals', thing:'a thing', things:'things' };
+function explain(t){
+  const w = t.text;
+  if(t.tag === 'n'){
+    let s = `“${w}” is a noun. It names ${NOUN_KIND[t.info] || 'a person, place, animal or thing'}.`;
+    let tip = t.proper ? `It starts with a capital letter because it is a special name.` : `Try it: you can say “the ${w.toLowerCase()}”.`;
+    return { s, tip };
+  }
+  if(t.tag === 'v'){
+    return { s:`“${w}” is a verb. It is an action word. It tells us ${t.info}.`, tip:`Try it: can you act it out? Show me “${w.toLowerCase()}”!` };
+  }
+  if(t.tag === 'a'){
+    return { s:`“${w}” is an adjective. It describes the ${t.info}.`, tip:`Try it: what is the ${t.info} like? “${w.toLowerCase()}”!` };
+  }
+  const lw = w.toLowerCase();
+  if(HELPERS.article.includes(lw)) return { s:`“${w}” is a little helper word. It comes before a noun, but it is not a noun itself.`, tip:`Look at the word after it. Is that the noun?` };
+  if(HELPERS.position.includes(lw)) return { s:`“${w}” is a position word. It tells us where.`, tip:`It is not a person, place, animal or thing, and it is not an action.` };
+  if(HELPERS.owner.includes(lw)) return { s:`“${w}” tells us who something belongs to. It is a helper word, not a noun.`, tip:`The noun is the thing that belongs to someone. Look at the next word!` };
+  if(HELPERS.pronoun.includes(lw)) return { s:`“${w}” is a pronoun. It takes the place of a name.`, tip:`We are not colouring pronouns today.` };
+  if(HELPERS.joining.includes(lw)) return { s:`“${w}” is a joining word. It joins parts of a sentence together.`, tip:`It is not a noun, verb or adjective.` };
+  return { s:`“${w}” is a helper word in this sentence. It is not a noun, verb or adjective.`, tip:'' };
+}
+
+/* ---------- sound & speech ---------- */
+let soundOn = store.get('wd-sound', true);
+let ac = null;
+function audio(){ if(!ac){ try{ ac = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(ac && ac.state==='suspended') ac.resume().catch(()=>{}); return ac; }
+function tone(f,d,delay=0,type='sine',vol=.14){
+  if(!soundOn) return; const a = audio(); if(!a) return;
+  try{ const o=a.createOscillator(), g=a.createGain(); o.type=type; o.frequency.value=f; const s=a.currentTime+delay;
+    g.gain.setValueAtTime(.0001,s); g.gain.exponentialRampToValueAtTime(vol,s+.015); g.gain.exponentialRampToValueAtTime(.0001,s+d);
+    o.connect(g); g.connect(a.destination); o.start(s); o.stop(s+d+.05); }catch(e){}
+}
+const sTap = () => tone(560,.07,0,'sine',.08);
+const sGood = () => [523,659,784,1047].forEach((f,i)=>tone(f,.22,i*.11));
+const sOops = () => tone(210,.3,0,'triangle',.13);
+
+let voice = null;
+function pickVoice(){
+  try{
+    const vs = speechSynthesis.getVoices();
+    voice = vs.find(v=>/en-IE/i.test(v.lang)) || vs.find(v=>/en-GB/i.test(v.lang)) || vs.find(v=>/^en/i.test(v.lang)) || null;
+  }catch(e){}
+}
+const canSpeak = 'speechSynthesis' in window;
+if(canSpeak){ pickVoice(); try{ speechSynthesis.onvoiceschanged = pickVoice; }catch(e){} }
+function say(text){
+  if(!canSpeak) return;
+  try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text.replace(/[“”]/g,'')); u.rate=.88; u.pitch=1.05; if(voice) u.voice=voice; u.lang = voice ? voice.lang : 'en-GB'; speechSynthesis.speak(u); }catch(e){}
+}
+if(!canSpeak) $('readBtn').style.display='none';
+
+function paintSound(){ $('soundBtn').textContent = soundOn ? '🔊' : '🔇'; }
+$('soundBtn').addEventListener('click', () => { soundOn = !soundOn; store.set('wd-sound', soundOn); paintSound(); if(soundOn) sTap(); });
+paintSound();
+
+$('fsBtn').addEventListener('click', () => {
+  try{ const d=document, el=d.documentElement;
+    if(d.fullscreenElement || d.webkitFullscreenElement){ (d.exitFullscreen||d.webkitExitFullscreen).call(d); }
+    else { const r = el.requestFullscreen || el.webkitRequestFullscreen; if(r){ const p=r.call(el); if(p&&p.catch) p.catch(()=>{}); } }
+  }catch(e){}
+});
+
+/* ---------- state ---------- */
+let level = store.get('wd-level', 'nv'); if(!LEVELS[level]) level = 'nv';
+let stars = 0;
+let deck = [], toks = [], marks = [], pen = 'n', phase = 'mark', tries = 0;
+
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function nextSentence(){
+  if(!deck.length) deck = shuffle(SENTENCES.map((_,i)=>i));
+  const idx = deck.pop();
+  toks = parse(SENTENCES[idx]);
+  marks = toks.map(()=>null);
+  phase = 'mark'; tries = 0;
+  if(!LEVELS[level].includes(pen)) pen = 'n';
+  render();
+}
+
+/* ---------- rendering ---------- */
+function render(){
+  const active = LEVELS[level];
+  document.querySelectorAll('.lvl').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lvl===level)));
+  document.querySelectorAll('.pen').forEach(b => {
+    const p = b.dataset.pen;
+    b.style.display = (p==='e' || active.includes(p)) ? '' : 'none';
+    b.setAttribute('aria-pressed', String(p===pen));
+  });
+  const names = active.map(t => `<b class="${t}">${NAMES[t]}s</b>`);
+  const list = names.length === 1 ? names[0] : names.slice(0,-1).join(', ') + ' and ' + names[names.length-1];
+  $('task').innerHTML = `Read the sentence. Find all the ${list}!`;
+
+  const s = $('sentence'); s.innerHTML = '';
+  toks.forEach((t,i) => {
+    const wrap = document.createElement('span'); wrap.className = 'tok';
+    const b = document.createElement('button'); b.className = 'w'; b.dataset.i = i; b.textContent = t.text;
+    if(marks[i]) b.classList.add('m-' + marks[i]);
+    b.addEventListener('click', () => tapWord(i));
+    wrap.appendChild(b);
+    if(t.punct){ const p = document.createElement('span'); p.className='p'; p.textContent = t.punct; wrap.appendChild(p); }
+    s.appendChild(wrap);
+  });
+  $('feedback').classList.remove('on'); $('feedback').innerHTML = '';
+  $('checkBtn').hidden = false; $('retryBtn').hidden = true; $('answerBtn').hidden = true;
+  $('nextBtn').textContent = 'Next ➜';
+}
+
+function wordBtn(i){ return $('sentence').querySelector(`.w[data-i="${i}"]`); }
+
+function tapWord(i){
+  if(phase === 'done') return;
+  if(phase === 'checked'){ clearResults(); phase = 'mark'; }
+  const cur = marks[i];
+  marks[i] = (pen === 'e' || cur === pen) ? null : pen;
+  const b = wordBtn(i);
+  b.classList.remove('m-n','m-v','m-a','ok','bad');
+  if(marks[i]) b.classList.add('m-' + marks[i]);
+  sTap();
+}
+
+function clearResults(){
+  document.querySelectorAll('.w').forEach(b => { b.classList.remove('ok','bad','reveal','flash'); const bd=b.querySelector('.badge'); if(bd) bd.remove(); });
+  $('feedback').classList.remove('on'); $('feedback').innerHTML = '';
+  $('checkBtn').hidden = false; $('retryBtn').hidden = true; $('answerBtn').hidden = true;
+}
+
+function badge(b, ok){ const s = document.createElement('span'); s.className='badge'; s.textContent = ok ? '✓' : '✗'; b.appendChild(s); }
+
+/* ---------- checking ---------- */
+function check(){
+  const active = LEVELS[level];
+  if(marks.every(m => !m)){ toast('Pick a colour, then tap a word!'); return; }
+  tries++;
+  clearResults();
+  let right = 0; const wrong = []; const missing = {};
+  toks.forEach((t,i) => {
+    const target = active.includes(t.tag) ? t.tag : null;
+    const m = marks[i];
+    const b = wordBtn(i);
+    if(m){
+      if(m === target){ right++; b.classList.add('ok'); badge(b,true); }
+      else { wrong.push(i); b.classList.add('bad'); badge(b,false); }
+    } else if(target){ missing[target] = (missing[target]||0) + 1; }
+  });
+  const missCount = Object.values(missing).reduce((a,b)=>a+b,0);
+  const fb = $('feedback'); fb.innerHTML = ''; fb.classList.add('on');
+
+  if(!wrong.length && !missCount){
+    phase = 'done';
+    const msg = tries === 1 ? 'Super detective work! You found them all! 🎉' : 'You got it! Great thinking! 🎉';
+    fb.innerHTML = `<div class="summary good">${msg}</div>`;
+    stars++; $('stars').textContent = '⭐ ' + stars; $('stars').classList.remove('bump'); void $('stars').offsetWidth; $('stars').classList.add('bump');
+    sGood(); confetti();
+    $('checkBtn').hidden = true; $('nextBtn').textContent = 'Next sentence ➜';
+    return;
+  }
+
+  phase = 'checked';
+  sOops();
+  const parts = [];
+  if(right) parts.push(`${right} correct`);
+  if(wrong.length) parts.push(`${wrong.length} not quite`);
+  fb.innerHTML = `<div class="summary">${parts.length ? parts.join(' · ') : 'Keep looking!'}</div>`;
+
+  if(wrong.length){
+    const cards = document.createElement('div'); cards.className = 'cards';
+    wrong.forEach(i => cards.appendChild(card(i, `“${toks[i].text}” is not a${marks[i]==='a'?'n':''} ${NAMES[marks[i]]}.`)));
+    fb.appendChild(cards);
+  }
+  if(missCount){
+    const bits = Object.entries(missing).map(([t,c]) => `${c} more ${NAMES[t]}${c>1?'s':''}`);
+    const h = document.createElement('div'); h.className = 'hiding';
+    h.textContent = `🔍 There ${missCount>1?'are':'is'} ${bits.join(' and ')} hiding. Can you find ${missCount>1?'them':'it'}?`;
+    fb.appendChild(h);
+  }
+  $('checkBtn').hidden = true; $('retryBtn').hidden = false; $('answerBtn').hidden = false;
+  const first = fb.querySelector('.card'); if(first) say(first.dataset.say);
+}
+
+function card(i, title){
+  const t = toks[i]; const ex = explain(t);
+  const cls = t.tag && LEVELS[level].includes(t.tag) ? t.tag : (t.tag || 'o');
+  const c = document.createElement('div'); c.className = 'card ' + cls;
+  const sayText = `${title ? title + ' ' : ''}${ex.s} ${ex.tip}`;
+  c.dataset.say = sayText;
+  c.innerHTML = `<div class="txt">${title ? `<div class="ttl">${title}</div>` : ''}<div>${ex.s}</div>${ex.tip ? `<div class="tip">${ex.tip}</div>` : ''}</div>`;
+  const sp = document.createElement('button'); sp.className = 'mini'; sp.textContent = '🔊'; sp.setAttribute('aria-label','Read this aloud');
+  sp.addEventListener('click', e => { e.stopPropagation(); say(sayText); const b = wordBtn(i); b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); });
+  if(!canSpeak) sp.style.display = 'none';
+  c.appendChild(sp);
+  c.addEventListener('click', () => { const b = wordBtn(i); b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); });
+  return c;
+}
+
+function retry(){
+  toks.forEach((t,i) => {
+    const target = LEVELS[level].includes(t.tag) ? t.tag : null;
+    if(marks[i] && marks[i] !== target){ marks[i] = null; const b = wordBtn(i); b.classList.remove('m-n','m-v','m-a'); }
+  });
+  clearResults(); phase = 'mark'; sTap();
+}
+
+function showAnswer(){
+  const active = LEVELS[level];
+  clearResults();
+  const fb = $('feedback'); fb.classList.add('on');
+  fb.innerHTML = `<div class="summary">Here's the answer. Let's read why!</div>`;
+  const cards = document.createElement('div'); cards.className = 'cards';
+  toks.forEach((t,i) => {
+    const target = active.includes(t.tag) ? t.tag : null;
+    const b = wordBtn(i);
+    b.classList.remove('m-n','m-v','m-a');
+    if(target){
+      const wasRight = marks[i] === target;
+      marks[i] = target; b.classList.add('m-' + target);
+      if(!wasRight){ b.classList.add('reveal'); }
+      cards.appendChild(card(i, ''));
+    } else { marks[i] = null; }
+  });
+  fb.appendChild(cards);
+  phase = 'done';
+  $('retryBtn').hidden = true; $('answerBtn').hidden = true; $('checkBtn').hidden = true;
+  $('nextBtn').textContent = 'Next sentence ➜';
+}
+
+/* ---------- extras ---------- */
+let toastT = null;
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('on'), 1800); }
+function confetti(){
+  const colors = ['#2F6FED','#E5484D','#1F9D5C','#FFC93C','#6E56CF'];
+  for(let i=0;i<80;i++){
+    const c = document.createElement('div'); c.className='confetti';
+    c.style.left = Math.random()*100+'vw'; c.style.background = colors[i%colors.length];
+    c.style.animationDuration = (2+Math.random()*1.8)+'s'; c.style.animationDelay = (Math.random()*.5)+'s';
+    document.body.appendChild(c); setTimeout(()=>c.remove(), 4500);
+  }
+}
+
+/* ---------- wiring ---------- */
+document.querySelectorAll('.pen').forEach(b => b.addEventListener('click', () => {
+  pen = b.dataset.pen; document.querySelectorAll('.pen').forEach(x => x.setAttribute('aria-pressed', String(x===b))); sTap(); audio();
+}));
+document.querySelectorAll('.lvl').forEach(b => b.addEventListener('click', () => {
+  if(level === b.dataset.lvl) return;
+  level = b.dataset.lvl; store.set('wd-level', level);
+  marks = toks.map(()=>null); phase = 'mark'; tries = 0;
+  if(!LEVELS[level].includes(pen)) pen = 'n';
+  render(); sTap();
+}));
+$('checkBtn').addEventListener('click', check);
+$('retryBtn').addEventListener('click', retry);
+$('answerBtn').addEventListener('click', showAnswer);
+$('nextBtn').addEventListener('click', () => { if(canSpeak) try{ speechSynthesis.cancel(); }catch(e){} nextSentence(); sTap(); });
+$('readBtn').addEventListener('click', () => say(toks.map(t => t.text + t.punct).join(' ')));
+
+nextSentence();
+})();
+</script>
+</body>
+</html>
