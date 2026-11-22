@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class Jobs Spinner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style id="main-css">
+:root{
+  --bg:#EEF7F6; --ink:#1F2A37; --muted:#5F6B7A; --card:#fff; --line:#D5E6E4;
+  --teal:#13A093; --teal-d:#0C7C72; --coral:#FF6B4A; --coral-d:#D9512F; --sun:#FFC93C; --sun-d:#DDA515;
+  --grape:#7A5CFA; --grape-d:#5B40CF; --good:#1FA673;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{font-family:'Fredoka',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none;touch-action:manipulation}
+.wrap{max-width:1280px;margin:0 auto;padding:16px 20px 40px}
+
+/* header */
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{font-size:clamp(24px,2.6vw,34px);font-weight:700;display:flex;align-items:center;gap:10px}
+.tabs{display:flex;gap:6px;background:#fff;border:3px solid var(--line);border-radius:999px;padding:4px;margin-left:auto}
+.tab{padding:8px 16px;border-radius:999px;font-weight:600;color:var(--muted);font-size:17px;white-space:nowrap}
+.tab[aria-pressed="true"]{background:var(--teal);color:#fff}
+.icon{width:46px;height:46px;border-radius:50%;border:3px solid var(--line);background:#fff;font-size:20px;display:grid;place-items:center}
+.saveNote{font-size:14px;color:var(--muted);width:100%;text-align:right}
+
+/* buttons */
+.btn{font-weight:600;border-radius:999px;padding:13px 28px;font-size:clamp(18px,1.8vw,23px);color:#fff;background:var(--coral);box-shadow:0 5px 0 var(--coral-d);transition:transform .08s,box-shadow .08s;white-space:nowrap}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--coral-d)}
+.btn.teal{background:var(--teal);box-shadow:0 5px 0 var(--teal-d)}
+.btn.teal:active{box-shadow:0 1px 0 var(--teal-d)}
+.btn.grape{background:var(--grape);box-shadow:0 5px 0 var(--grape-d)}
+.btn.grape:active{box-shadow:0 1px 0 var(--grape-d)}
+.btn.ghost{background:#fff;color:var(--ink);border:3px solid var(--line);box-shadow:0 5px 0 var(--line)}
+.btn.ghost:active{box-shadow:0 1px 0 var(--line)}
+.btn.small{padding:9px 18px;font-size:17px}
+.btn:disabled{opacity:.5;pointer-events:none}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:center}
+
+/* board */
+.weekHead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:22px 0 14px}
+.weekHead h1{font-size:clamp(30px,3.6vw,48px);font-weight:700;line-height:1.05}
+.weekHead .sub{color:var(--muted);font-size:clamp(16px,1.6vw,20px);margin-top:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.job{background:#fff;border:3px solid var(--line);border-radius:24px;padding:16px 16px 18px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;position:relative}
+.job .em{font-size:clamp(40px,4vw,54px);line-height:1.1}
+.job .jn{font-size:clamp(17px,1.6vw,21px);font-weight:600;color:var(--muted)}
+.job .kid{font-size:clamp(26px,2.7vw,36px);font-weight:700;line-height:1.1;margin-top:2px}
+.job.ll{border-color:var(--sun);background:#FFF8E0}
+.job.ll .tagx{position:absolute;top:-12px;background:var(--sun);border-radius:999px;padding:2px 12px;font-size:14px;font-weight:600}
+.job.edit{cursor:pointer}
+.job.edit:hover{border-color:var(--teal)}
+.job select{margin-top:6px;font-size:18px;border:2px solid var(--line);border-radius:10px;padding:4px 8px;background:#fff;max-width:100%}
+.resting{margin-top:18px;background:#fff;border:3px dashed var(--line);border-radius:22px;padding:14px 18px;text-align:center}
+.resting h3{font-size:19px;color:var(--muted);font-weight:600}
+.resting .names{font-size:clamp(20px,2vw,26px);font-weight:600;margin-top:4px}
+.resting .note{font-size:15px;color:var(--muted);margin-top:4px}
+.empty{text-align:center;padding:70px 20px}
+.empty .big{font-size:80px}
+.empty h2{font-size:34px;margin-top:6px}
+.empty p{color:var(--muted);font-size:20px;margin:8px auto 22px;max-width:560px}
+
+/* spin overlay */
+.overlay{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;flex-direction:column;align-items:center;padding:16px 16px 24px;overflow:auto}
+.ov-top{width:100%;max-width:1200px;display:flex;align-items:center;gap:12px}
+.ov-top .prog{flex:1;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.pip{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--line)}
+.pip.done{background:var(--teal);border-color:var(--teal)}
+.pip.now{border-color:var(--coral);transform:scale(1.2)}
+.spinArea{flex:1;width:100%;max-width:1200px;display:flex;align-items:center;justify-content:center;gap:clamp(16px,4vw,60px);flex-wrap:wrap;margin-top:6px}
+.wheelBox{position:relative;width:min(62vh,90vw,620px);aspect-ratio:1}
+.wheelBox canvas{width:100%;height:100%;display:block}
+.pointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:22px solid transparent;border-right:22px solid transparent;border-top:42px solid var(--coral);filter:drop-shadow(0 3px 2px rgba(0,0,0,.2));z-index:2}
+.hub{position:absolute;inset:0;margin:auto;width:16%;height:16%;border-radius:50%;background:#fff;border:6px solid var(--ink);display:grid;place-items:center;font-size:clamp(20px,3vw,34px)}
+.side{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;min-width:280px;max-width:440px}
+.side .now-em{font-size:clamp(60px,8vw,96px);line-height:1}
+.side .now-job{font-size:clamp(28px,3.4vw,46px);font-weight:700;line-height:1.05}
+.side .result{min-height:1.3em;font-size:clamp(34px,4.4vw,60px);font-weight:700;color:var(--teal)}
+.side .result.pop{animation:pop .6s cubic-bezier(.3,1.7,.5,1)}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+.side .hint{color:var(--muted);font-size:17px}
+.llCard{background:#FFF8E0;border:4px solid var(--sun);border-radius:30px;padding:30px 40px;text-align:center;width:min(560px,90vw)}
+.llCard .em{font-size:90px;line-height:1}
+.llCard h2{font-size:clamp(30px,4vw,46px);margin-top:6px}
+.llCard p{color:var(--muted);font-size:19px;margin-top:4px}
+.llCard .name{font-size:clamp(46px,7vw,84px);font-weight:700;color:var(--coral);margin:14px 0 6px;min-height:1.2em}
+.llCard .name.flip{animation:pop .6s cubic-bezier(.3,1.7,.5,1)}
+.awayList{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:900px;margin:18px auto}
+.chipBtn{background:#fff;border:3px solid var(--line);border-radius:999px;padding:10px 18px;font-size:20px;font-weight:600}
+.chipBtn[aria-pressed="true"]{background:#FDE7E2;border-color:var(--coral);text-decoration:line-through;color:var(--coral-d)}
+.stepTitle{font-size:clamp(28px,3.4vw,42px);font-weight:700;text-align:center;margin-top:30px}
+.stepSub{font-size:19px;color:var(--muted);text-align:center;margin-top:6px}
+
+/* fairness */
+.tableWrap{overflow:auto;background:#fff;border:3px solid var(--line);border-radius:20px;margin-top:16px}
+table{border-collapse:collapse;width:100%;font-size:17px}
+th,td{padding:10px 12px;text-align:center;border-bottom:2px solid #EDF3F2;white-space:nowrap}
+th{background:#F6FBFA;font-weight:600;color:var(--muted);position:sticky;top:0}
+td.nm{text-align:left;font-weight:600}
+td.gap2{background:#FFF3CF}
+.legend{color:var(--muted);font-size:16px;margin-top:10px}
+.fairHead{margin:22px 0 4px}
+.fairHead h1{font-size:34px}
+.fairHead p{color:var(--muted);font-size:18px}
+
+/* setup */
+.setup{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:18px;margin-top:20px}
+.panel{background:#fff;border:3px solid var(--line);border-radius:22px;padding:18px}
+.panel h2{font-size:24px}
+.panel p{color:var(--muted);font-size:16px;margin:4px 0 10px}
+.panel textarea{width:100%;min-height:330px;border:3px solid var(--line);border-radius:14px;padding:12px;font-size:19px;line-height:1.5;resize:vertical}
+.panel select{border:3px solid var(--line);border-radius:12px;padding:8px 12px;font-size:19px;background:#fff;width:100%}
+.panel .fixed{background:#FFF8E0;border:2px solid var(--sun);border-radius:12px;padding:8px 12px;font-size:18px;margin-bottom:10px}
+.danger{color:#C2412D;font-weight:600;text-decoration:underline;font-size:16px;margin-top:10px}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:12px 24px;font-size:19px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+.toast.on{opacity:1}
+.confetti{position:fixed;top:-20px;width:13px;height:17px;border-radius:3px;z-index:60;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media print{ .top,.weekHead .row,.resting .note{display:none} body{background:#fff} }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script id="state" type="application/json">{"v":1,"students":[],"jobs":[{"n":"Door Holder","e":"🚪"},{"n":"Line Ender","e":"🔚"},{"n":"Lights Monitor","e":"💡"},{"n":"Messenger","e":"📬"},{"n":"Board Cleaner","e":"🧽"},{"n":"Librarian","e":"📚"},{"n":"Paper Passer","e":"📄"},{"n":"Tidy-Up Inspector","e":"🧹"}],"weeks":[],"nextLL":0}</script>
+<script id="main-js">
+(function(){
+"use strict";
+const LL_JOB = { n:'Line Leader', e:'⭐' };
+const COLORS = ['#FF6B4A','#13A093','#FFC93C','#7A5CFA','#2F80ED','#1FA673','#F2994A','#EB5A9B','#56CCF2','#9B51E0','#27AE60','#E2B93B','#F25F5C','#3D9CF0'];
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- capture pristine parts for republishing ---------- */
+const CSS = document.getElementById('main-css').outerHTML;
+const JS = document.getElementById('main-js').outerHTML;
+function buildDoc(state){
+  const json = JSON.stringify(state).replace(/</g,'\\u003c');
+  return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Class Jobs Spinner</title>\n' +
+    '<link rel="preconnect" href="https://fonts.googleapis.com">\n<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">\n' +
+    CSS + '\n</head>\n<body>\n<div id="app"></div>\n<script id="state" type="application/json">' + json + '<\/script>\n' + JS + '\n</body>\n</html>\n';
+}
+
+/* ---------- state & saving ---------- */
+let S;
+try{ S = JSON.parse(document.getElementById('state').textContent); }catch(e){ S = {v:1,students:[],jobs:[],weeks:[],nextLL:0}; }
+let art = null, mode = 'loading';
+const LS_KEY = 'class-jobs-state';
+function lsGet(){ try{ const v = localStorage.getItem(LS_KEY); return v ? JSON.parse(v) : null; }catch(e){ return null; } }
+function lsSet(v){ try{ localStorage.setItem(LS_KEY, JSON.stringify(v)); }catch(e){} }
+
+async function save(msg){
+  if(art){
+    try{ await art.publish(buildDoc(S)); toast(msg || 'Saved'); return true; }
+    catch(e){
+      const code = (e && (e.code || e.name || e.message)) || '';
+      if(/conflict/i.test(code)){ toast('Someone else saved first. Reloading…'); return false; }
+      if(/not_granted|not_writer/i.test(code)){ mode = 'readonly'; render(); toast('Only the teacher can save changes'); return false; }
+      lsSet(S); toast('Saved on this device only'); return true;
+    }
+  }
+  lsSet(S); toast(msg ? msg + ' (this device)' : 'Saved on this device'); return true;
+}
+
+/* ---------- helpers ---------- */
+function mondayOf(d){ const x = new Date(d); const day = (x.getDay()+6)%7; x.setDate(x.getDate()-day); x.setHours(0,0,0,0); return x; }
+function iso(d){ const z = n => String(n).padStart(2,'0'); return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate()); }
+function nice(isoStr){ const [y,m,d] = isoStr.split('-').map(Number); return new Date(y,m-1,d).toLocaleDateString('en-IE',{day:'numeric',month:'long'}); }
+function shortD(isoStr){ const [y,m,d] = isoStr.split('-').map(Number); return new Date(y,m-1,d).toLocaleDateString('en-IE',{day:'numeric',month:'short'}); }
+function nextWeekDate(){
+  const thisMon = mondayOf(new Date());
+  // If it's the weekend, plan for the coming Monday
+  const dow = new Date().getDay();
+  if(dow === 6 || dow === 0) thisMon.setDate(thisMon.getDate()+7);
+  if(S.weeks.length){
+    const last = S.weeks[S.weeks.length-1].d;
+    if(iso(thisMon) <= last){ const [y,m,d] = last.split('-').map(Number); const n = new Date(y,m-1,d+7); return iso(n); }
+  }
+  return iso(thisMon);
+}
+function jobOf(week, name){
+  if(week.ll === name) return LL_JOB;
+  for(const j of S.jobs){ if(week.a[j.n] === name) return j; }
+  for(const k in week.a){ if(week.a[k] === name) return {n:k, e:'✅'}; }
+  return null;
+}
+
+/* ---------- the fair picker ---------- */
+function plan(away){
+  const n = S.students.length;
+  const W = S.weeks.length;
+  const llIdx = ((S.nextLL % n) + n) % n;
+  const ll = S.students[llIdx];
+  const info = {};
+  S.students.forEach(s => {
+    let last = -999, lastJob = null, counts = {}, recent = {};
+    S.weeks.forEach((wk, i) => {
+      const j = jobOf(wk, s);
+      if(j){ last = i; lastJob = j.n; counts[j.n] = (counts[j.n]||0) + 1; if(i >= W-3) recent[j.n] = true; }
+    });
+    const lastWeekJob = W ? (jobOf(S.weeks[W-1], s) || {}).n || null : null;
+    info[s] = { gap: W - last, lastWeekJob, counts, recent };
+  });
+  const pool = S.students.filter(s => s !== ll && !away.includes(s));
+  const jobs = S.jobs.slice().sort(() => Math.random() - .5);
+  const taken = new Set(), a = {}, order = [];
+  jobs.forEach(j => {
+    const cands = pool.filter(s => !taken.has(s));
+    if(!cands.length){ a[j.n] = ''; order.push({ job:j, cands:[], pick:'' }); return; }
+    let best = null, bestScore = -Infinity;
+    cands.forEach(s => {
+      const I = info[s];
+      let sc = Math.min(I.gap, 50) * 100;           // longest without a job comes first
+      if(I.lastWeekJob === j.n) sc -= 5000;          // never the same job two weeks running
+      if(I.recent[j.n]) sc -= 60;                    // avoid repeating a job within 3 weeks
+      sc -= (I.counts[j.n] || 0) * 15;               // spread each job around the class
+      sc += Math.random() * 10;                      // shuffle ties
+      if(sc > bestScore){ bestScore = sc; best = s; }
+    });
+    taken.add(best); a[j.n] = best;
+    order.push({ job:j, cands, pick:best });
+  });
+  return { d: nextWeekDate(), ll, llIdx, a, order, away: away.slice() };
+}
+
+/* ---------- sound ---------- */
+let ac = null, soundOn = true;
+try{ soundOn = localStorage.getItem('class-jobs-sound') !== '0'; }catch(e){}
+function audio(){ if(!ac){ try{ ac = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(ac && ac.state === 'suspended') ac.resume().catch(()=>{}); return ac; }
+function tone(f,d,delay=0,type='sine',vol=.12){
+  if(!soundOn) return; const A = audio(); if(!A) return;
+  try{ const o=A.createOscillator(), g=A.createGain(); o.type=type; o.frequency.value=f; const s=A.currentTime+delay;
+    g.gain.setValueAtTime(.0001,s); g.gain.exponentialRampToValueAtTime(vol,s+.01); g.gain.exponentialRampToValueAtTime(.0001,s+d);
+    o.connect(g); g.connect(A.destination); o.start(s); o.stop(s+d+.05); }catch(e){}
+}
+const tick = () => tone(1400,.03,0,'square',.04);
+const fanfare = () => [523,659,784,1047].forEach((f,i)=>tone(f,.22,i*.1));
+
+/* ---------- UI state ---------- */
+let tab = 'board', editMode = false, spin = null;
+
+function render(){
+  const app = $('#app');
+  if(!S.students.length && tab !== 'setup') tab = 'setup';
+  const readOnly = mode === 'readonly';
+  let h = `<div class="wrap"><header class="top">
+    <div class="brand">🎡 Class Jobs</div>
+    <nav class="tabs">
+      <button class="tab" data-tab="board" aria-pressed="${tab==='board'}">This week</button>
+      <button class="tab" data-tab="fair" aria-pressed="${tab==='fair'}">Fairness check</button>
+      <button class="tab" data-tab="setup" aria-pressed="${tab==='setup'}">Class &amp; jobs</button>
+    </nav>
+    <button class="icon" id="soundBtn" aria-label="Sound on or off">${soundOn ? '🔊' : '🔇'}</button>
+    ${mode === 'local' ? '<div class="saveNote">Saving on this device only</div>' : ''}
+    ${readOnly ? '<div class="saveNote">View only</div>' : ''}
+  </header>`;
+  if(tab === 'board') h += boardHTML(readOnly);
+  if(tab === 'fair') h += fairHTML();
+  if(tab === 'setup') h += setupHTML(readOnly);
+  h += '</div>';
+  app.innerHTML = h;
+  wire();
+}
+
+function boardHTML(readOnly){
+  const W = S.weeks.length;
+  if(!W){
+    return `<div class="empty"><div class="big">🎡</div><h2>Ready for the first week!</h2>
+      <p>${S.students.length} children and ${S.jobs.length + 1} jobs. Line Leader goes in class order. Every other job is spun fairly.</p>
+      ${readOnly ? '' : '<button class="btn" id="newWeek">Spin this week\'s jobs</button>'}</div>`;
+  }
+  const wk = S.weeks[W-1];
+  const all = [{ j:LL_JOB, kid:wk.ll, ll:true }].concat(S.jobs.filter(j => j.n in wk.a).map(j => ({ j, kid:wk.a[j.n] })));
+  Object.keys(wk.a).forEach(k => { if(!S.jobs.some(j => j.n === k)) all.push({ j:{n:k,e:'✅'}, kid:wk.a[k] }); });
+  const withJob = new Set(all.map(x => x.kid));
+  const resting = S.students.filter(s => !withJob.has(s));
+  const nextLL = S.students.length ? S.students[((S.nextLL % S.students.length)+S.students.length)%S.students.length] : '';
+  let h = `<div class="weekHead"><div><h1>Jobs for the week of ${esc(nice(wk.d))}</h1>
+    <div class="sub">Next week's Line Leader: <b>${esc(nextLL)}</b></div></div>
+    ${readOnly ? '' : `<div class="row">
+      <button class="btn ghost small" id="editBtn">${editMode ? 'Done swapping' : 'Swap a job'}</button>
+      <button class="btn" id="newWeek">Spin next week 🎡</button></div>`}</div><div class="grid">`;
+  all.forEach(x => {
+    if(editMode && !x.ll){
+      const opts = ['<option value="">(nobody)</option>'].concat(S.students.filter(s => s !== wk.ll).map(s => `<option ${s===x.kid?'selected':''}>${esc(s)}</option>`)).join('');
+      h += `<div class="job"><div class="em">${x.j.e}</div><div class="jn">${esc(x.j.n)}</div><select data-swap="${esc(x.j.n)}">${opts}</select></div>`;
+    } else {
+      h += `<div class="job ${x.ll?'ll':''}">${x.ll?'<span class="tagx">In order</span>':''}<div class="em">${x.j.e}</div><div class="jn">${esc(x.j.n)}</div><div class="kid">${esc(x.kid || '—')}</div></div>`;
+    }
+  });
+  h += '</div>';
+  if(resting.length){
+    h += `<div class="resting"><h3>Resting this week</h3><div class="names">${resting.map(esc).join(' · ')}</div>
+      <div class="note">They go to the front of the queue for a job next week.</div></div>`;
+  }
+  if(!readOnly) h += `<div class="row" style="margin-top:18px"><button class="danger" id="undoWeek">Undo this week</button></div>`;
+  return h;
+}
+
+function fairHTML(){
+  const W = S.weeks.length;
+  const show = S.weeks.slice(-6);
+  let h = `<div class="fairHead"><h1>Fairness check</h1><p>Who has had which job lately. Children highlighted in yellow have gone 2 or more weeks without a job.</p></div>`;
+  if(!W) return h + '<p class="legend">No weeks spun yet.</p>';
+  h += `<div class="tableWrap"><table><thead><tr><th style="text-align:left">Child</th>${show.map(w => `<th>${esc(shortD(w.d))}</th>`).join('')}<th>Jobs so far</th><th>Weeks since a job</th></tr></thead><tbody>`;
+  S.students.forEach(s => {
+    let total = 0, last = -999;
+    S.weeks.forEach((w,i) => { if(jobOf(w,s)){ total++; last = i; } });
+    const gap = last < 0 ? 'Not yet' : (W-1-last === 0 ? 'Has one now' : (W-1-last) + ' week' + (W-1-last>1?'s':''));
+    const flag = (last < 0 && W >= 2) || (W-1-last >= 2);
+    h += `<tr><td class="nm">${esc(s)}</td>${show.map(w => { const j = jobOf(w,s); return `<td title="${j?esc(j.n):'Resting'}">${j ? j.e : '·'}</td>`; }).join('')}<td>${total}</td><td class="${flag?'gap2':''}">${gap}</td></tr>`;
+  });
+  h += `</tbody></table></div><p class="legend">${[LL_JOB].concat(S.jobs).map(j => j.e + ' ' + esc(j.n)).join(' &nbsp; ')} &nbsp; · resting</p>`;
+  return h;
+}
+
+function setupHTML(readOnly){
+  const jobsText = S.jobs.map(j => j.e + ' ' + j.n).join('\n');
+  const n = S.students.length;
+  const opts = S.students.map((s,i) => `<option value="${i}" ${i === ((S.nextLL%n)+n)%n ? 'selected':''}>${esc(s)}</option>`).join('');
+  return `<div class="setup">
+    <div class="panel"><h2>👧 Your class</h2><p>One name per line, in line order. Line Leader goes down this list one child each week.</p>
+      <textarea id="stuText" placeholder="Type each child's name on its own line" ${readOnly?'disabled':''}>${esc(S.students.join('\n'))}</textarea></div>
+    <div class="panel"><h2>🧰 Jobs</h2><p>One job per line. Put an emoji first if you like.</p>
+      <div class="fixed">⭐ Line Leader is always included and goes in order.</div>
+      <textarea id="jobText" ${readOnly?'disabled':''}>${esc(jobsText)}</textarea></div>
+    <div class="panel"><h2>⭐ Next Line Leader</h2><p>Who should be Line Leader the next time you spin?</p>
+      ${n ? `<select id="llSel" ${readOnly?'disabled':''}>${opts}</select>` : '<p>Add your class first.</p>'}
+      ${readOnly ? '' : `<div class="row" style="margin-top:22px"><button class="btn teal" id="saveSetup">Save</button></div>
+      <div class="row"><button class="danger" id="clearHist">Clear all job history</button></div>`}
+    </div></div>`;
+}
+
+function parseJobs(text){
+  return text.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    const m = l.match(/^(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)\s*(.+)$/u);
+    return m ? { e:m[1], n:m[2].trim() } : { e:'✅', n:l };
+  }).filter(j => j.n.toLowerCase() !== 'line leader');
+}
+
+/* ---------- wiring ---------- */
+let clearArmed = false, undoArmed = false;
+function wire(){
+  document.querySelectorAll('.tab').forEach(b => b.onclick = () => { tab = b.dataset.tab; editMode = false; render(); });
+  const sb = $('#soundBtn'); if(sb) sb.onclick = () => { soundOn = !soundOn; try{ localStorage.setItem('class-jobs-sound', soundOn?'1':'0'); }catch(e){} render(); };
+  const nw = $('#newWeek'); if(nw) nw.onclick = () => { audio(); startSpin(); };
+  const eb = $('#editBtn'); if(eb) eb.onclick = () => { editMode = !editMode; render(); };
+  document.querySelectorAll('select[data-swap]').forEach(sel => sel.onchange = async () => {
+    const wk = S.weeks[S.weeks.length-1]; const job = sel.dataset.swap; const kid = sel.value;
+    // If that child already has another job, swap them
+    for(const k in wk.a){ if(k !== job && kid && wk.a[k] === kid){ wk.a[k] = wk.a[job] || ''; } }
+    wk.a[job] = kid; await save('Swapped'); render();
+  });
+  const uw = $('#undoWeek'); if(uw) uw.onclick = async () => {
+    if(!undoArmed){ undoArmed = true; uw.textContent = 'Tap again to undo this week'; setTimeout(() => { undoArmed = false; if(uw.isConnected) uw.textContent = 'Undo this week'; }, 3500); return; }
+    undoArmed = false;
+    const wk = S.weeks.pop(); const i = S.students.indexOf(wk.ll); if(i >= 0) S.nextLL = i;
+    await save('Week undone'); render();
+  };
+  const ss = $('#saveSetup'); if(ss) ss.onclick = async () => {
+    const names = $('#stuText').value.split('\n').map(s => s.trim()).filter(Boolean);
+    const uniq = [...new Set(names)];
+    if(uniq.length < names.length){ toast('Two children have the same name. Add an initial to tell them apart.'); return; }
+    const jobs = parseJobs($('#jobText').value);
+    if(!uniq.length){ toast('Add at least one name'); return; }
+    const llSel = $('#llSel');
+    let nextName = llSel ? S.students[+llSel.value] : null;
+    S.students = uniq; S.jobs = jobs;
+    const idx = nextName ? uniq.indexOf(nextName) : -1;
+    S.nextLL = idx >= 0 ? idx : 0;
+    await save('Class and jobs saved');
+    tab = 'board'; render();
+  };
+  const ch = $('#clearHist'); if(ch) ch.onclick = async () => {
+    if(!clearArmed){ clearArmed = true; ch.textContent = 'Tap again to delete every week'; setTimeout(() => { clearArmed = false; if(ch.isConnected) ch.textContent = 'Clear all job history'; }, 3500); return; }
+    clearArmed = false; S.weeks = []; S.nextLL = 0; await save('History cleared'); render();
+  };
+}
+
+/* ---------- spin flow ---------- */
+function startSpin(){
+  if(!S.students.length){ tab = 'setup'; render(); return; }
+  spin = { step:'away', away:[], p:null, i:0, busy:false };
+  drawOverlay();
+}
+function closeSpin(){ spin = null; const o = $('#ov'); if(o) o.remove(); }
+
+function drawOverlay(){
+  let o = $('#ov');
+  if(!o){ o = document.createElement('div'); o.id = 'ov'; o.className = 'overlay'; document.body.appendChild(o); }
+  const sp = spin;
+  const total = sp.p ? sp.p.order.length + 1 : 0;
+  let pips = '';
+  if(sp.p){ for(let k=0;k<total;k++){ pips += `<span class="pip ${k < sp.i ? 'done' : (k === sp.i ? 'now' : '')}"></span>`; } }
+  let body = '';
+  if(sp.step === 'away'){
+    body = `<div class="stepTitle">Is anyone away this week?</div><div class="stepSub">Tap anyone who is away so they won't get a job this week. Otherwise, go straight to spinning.</div>
+      <div class="awayList">${S.students.map(s => `<button class="chipBtn" data-away="${esc(s)}" aria-pressed="${sp.away.includes(s)}">${esc(s)}</button>`).join('')}</div>
+      <div class="row"><button class="btn" id="goSpin">Let's spin! 🎡</button></div>`;
+  } else if(sp.step === 'll'){
+    body = `<div class="spinArea"><div class="llCard"><div class="em">⭐</div><h2>Line Leader</h2><p>Line Leader goes in order, so everyone gets a turn.</p>
+      <div class="name ${sp.revealed?'flip':''}" id="llName">${sp.revealed ? esc(sp.p.ll) : '? ? ?'}</div>
+      <div class="row" style="margin-top:14px">${sp.revealed ? '<button class="btn teal" id="nextStep">Next job ➜</button>' : '<button class="btn" id="reveal">Reveal!</button>'}</div></div></div>`;
+  } else if(sp.step === 'job'){
+    const cur = sp.p.order[sp.i-1];
+    body = `<div class="spinArea"><div class="wheelBox"><div class="pointer"></div><canvas id="wheel" width="1000" height="1000"></canvas><div class="hub">${cur.job.e}</div></div>
+      <div class="side"><div class="now-em">${cur.job.e}</div><div class="now-job">${esc(cur.job.n)}</div>
+      <div class="result" id="result">${sp.landed ? esc(cur.pick) : ''}</div>
+      <div class="row">${sp.landed ? '<button class="btn teal" id="nextStep">' + (sp.i >= sp.p.order.length ? 'See all the jobs ➜' : 'Next job ➜') + '</button>' : `<button class="btn" id="spinBtn" ${cur.cands.length ? '' : 'disabled'}>Spin!</button>`}</div>
+      ${sp.landed ? '' : `<div class="hint">${cur.cands.length ? 'The wheel only shows children who haven\'t got a job yet this week.' : 'No one is left for this job.'}</div>`}
+      ${sp.landed ? '' : '<button class="danger" id="skipAll">Skip the spinning and fill in the rest</button>'}</div></div>`;
+  } else if(sp.step === 'done'){
+    const items = [{ j:LL_JOB, kid:sp.p.ll }].concat(sp.p.order.map(x => ({ j:x.job, kid:x.pick })));
+    body = `<div class="stepTitle">Here are this week's jobs! 🎉</div><div class="stepSub">Week of ${esc(nice(sp.p.d))}</div>
+      <div class="grid" style="width:100%;max-width:1200px;margin-top:18px">${items.map((x,k) => `<div class="job ${k===0?'ll':''}"><div class="em">${x.j.e}</div><div class="jn">${esc(x.j.n)}</div><div class="kid">${esc(x.kid || '—')}</div></div>`).join('')}</div>
+      <div class="row" style="margin-top:22px"><button class="btn ghost" id="respin">Spin again</button><button class="btn teal" id="saveWeek">Save this week ✓</button></div>`;
+  }
+  o.innerHTML = `<div class="ov-top"><button class="icon" id="closeOv" aria-label="Close">✕</button><div class="prog">${pips}</div><div style="width:46px"></div></div>${body}`;
+
+  $('#closeOv').onclick = closeSpin;
+  o.querySelectorAll('[data-away]').forEach(b => b.onclick = () => {
+    const s = b.dataset.away; const k = sp.away.indexOf(s);
+    if(k >= 0) sp.away.splice(k,1); else sp.away.push(s);
+    b.setAttribute('aria-pressed', String(k < 0));
+  });
+  const go = $('#goSpin'); if(go) go.onclick = () => {
+    const llName = S.students[((S.nextLL%S.students.length)+S.students.length)%S.students.length];
+    if(sp.away.includes(llName)) toast(llName + ' is away, but Line Leader stays in order. You can swap it on the board.');
+    sp.p = plan(sp.away); sp.step = 'll'; sp.i = 0; sp.revealed = false; drawOverlay();
+  };
+  const rv = $('#reveal'); if(rv) rv.onclick = () => {
+    const el = $('#llName'); let n = 0; const names = S.students; rv.disabled = true;
+    const t = setInterval(() => { el.textContent = names[Math.floor(Math.random()*names.length)]; tick(); if(++n > 14){ clearInterval(t); sp.revealed = true; fanfare(); drawOverlay(); } }, 90);
+  };
+  const ns = $('#nextStep'); if(ns) ns.onclick = () => {
+    if(sp.i >= sp.p.order.length){ sp.step = 'done'; confetti(); fanfare(); drawOverlay(); return; }
+    sp.i++; sp.step = 'job'; sp.landed = false; drawOverlay(); drawWheel(0);
+  };
+  if(sp.step === 'job'){ drawWheel(sp.angle || 0); }
+  const sb = $('#spinBtn'); if(sb) sb.onclick = () => { sb.disabled = true; spinWheel(); };
+  const sk = $('#skipAll'); if(sk) sk.onclick = () => { sp.step = 'done'; sp.i = sp.p.order.length + 1; fanfare(); drawOverlay(); };
+  const rs = $('#respin'); if(rs) rs.onclick = () => { sp.p = plan(sp.away); sp.step = 'll'; sp.i = 0; sp.revealed = false; drawOverlay(); };
+  const sw = $('#saveWeek'); if(sw) sw.onclick = async () => {
+    sw.disabled = true;
+    const p = sp.p;
+    S.weeks.push({ d:p.d, ll:p.ll, a:p.a, away:p.away });
+    S.nextLL = (p.llIdx + 1) % S.students.length;
+    closeSpin(); tab = 'board'; editMode = false;
+    render();
+    await save('This week\'s jobs are saved');
+  };
+}
+
+/* ---------- wheel ---------- */
+function drawWheel(angle){
+  const cv = $('#wheel'); if(!cv) return;
+  const cur = spin.p.order[spin.i-1]; const names = cur.cands;
+  const ctx = cv.getContext('2d'); const R = 490, C = 500;
+  ctx.clearRect(0,0,1000,1000);
+  if(!names.length){ ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(C,C,R,0,Math.PI*2); ctx.fill(); return; }
+  const seg = Math.PI*2 / names.length;
+  ctx.save(); ctx.translate(C,C); ctx.rotate(angle);
+  names.forEach((nm,k) => {
+    const a0 = -Math.PI/2 + k*seg;
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.arc(0,0,R,a0,a0+seg); ctx.closePath();
+    ctx.fillStyle = COLORS[k % COLORS.length]; ctx.fill();
+    ctx.lineWidth = 6; ctx.strokeStyle = '#fff'; ctx.stroke();
+    ctx.save(); ctx.rotate(a0 + seg/2);
+    ctx.fillStyle = (COLORS[k % COLORS.length] === '#FFC93C' || COLORS[k % COLORS.length] === '#E2B93B' || COLORS[k % COLORS.length] === '#56CCF2') ? '#1F2A37' : '#fff';
+    let fs = names.length <= 4 ? 64 : names.length <= 8 ? 54 : 44;
+    ctx.font = `600 ${fs}px Fredoka, system-ui, sans-serif`; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    let label = nm;
+    while(ctx.measureText(label).width > R - 130 && fs > 24){ fs -= 2; ctx.font = `600 ${fs}px Fredoka, system-ui, sans-serif`; }
+    while(ctx.measureText(label).width > R - 130 && label.length > 3){ label = label.slice(0,-2) + '…'; }
+    ctx.fillText(label, R - 30, 0);
+    ctx.restore();
+  });
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(C,C,R,0,Math.PI*2); ctx.lineWidth = 10; ctx.strokeStyle = '#1F2A37'; ctx.stroke();
+}
+function spinWheel(){
+  const sp = spin; const cur = sp.p.order[sp.i-1]; const names = cur.cands;
+  const k = names.indexOf(cur.pick); const seg = Math.PI*2 / names.length;
+  // land the middle of segment k (with a little wobble) under the pointer at the top
+  const wobble = (Math.random() - .5) * seg * .6;
+  const start = sp.angle || 0;
+  let target = -(k*seg + seg/2) + wobble;
+  const turns = 5 + Math.floor(Math.random()*2);
+  target = target - Math.PI*2*turns;
+  while(target > start - Math.PI*2*turns) target -= Math.PI*2;
+  const dur = 3800, t0 = performance.now();
+  let lastSeg = -1;
+  const ease = t => 1 - Math.pow(1 - t, 4);
+  function frame(now){
+    const t = Math.min(1, (now - t0) / dur);
+    const ang = start + (target - start) * ease(t);
+    drawWheel(ang);
+    const s = Math.floor(((-ang % (Math.PI*2)) + Math.PI*2) % (Math.PI*2) / seg);
+    if(s !== lastSeg){ lastSeg = s; tick(); }
+    if(t < 1) requestAnimationFrame(frame);
+    else { sp.angle = ((ang % (Math.PI*2)) + Math.PI*2) % (Math.PI*2); sp.landed = true; fanfare(); drawOverlay(); const r = $('#result'); if(r) r.classList.add('pop'); }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- extras ---------- */
+let toastT = null;
+function toast(m){ let t = $('#toast'); if(!t){ t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; document.body.appendChild(t); } t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+function confetti(){
+  for(let i=0;i<80;i++){ const c = document.createElement('div'); c.className = 'confetti';
+    c.style.left = Math.random()*100 + 'vw'; c.style.background = COLORS[i % COLORS.length];
+    c.style.animationDuration = (2 + Math.random()*1.8) + 's'; c.style.animationDelay = (Math.random()*.5) + 's';
+    document.body.appendChild(c); setTimeout(() => c.remove(), 4500); }
+}
+
+/* ---------- start ---------- */
+render();
+(async () => {
+  let ns = null;
+  try{ ns = window.claude && window.claude.use ? await window.claude.use('artifact') : null; }catch(e){ ns = null; }
+  if(ns){ art = ns; mode = 'shared'; }
+  else {
+    mode = 'local';
+    const local = lsGet();
+    if(local && (local.weeks.length > S.weeks.length || (!S.students.length && local.students.length))) S = local;
+  }
+  if(!spin) render();
+})();
+})();
+</script>
+</body>
+</html>

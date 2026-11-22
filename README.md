@@ -4,6 +4,7 @@ Games and tools for Ms. Donnelly's Grade 2 class (2A).
 
 | Tool | What it does |
 |------|--------------|
+| [Class Jobs Spinner](class-jobs/) | Weekly class jobs: Line Leader rotates in order; other jobs are spun on a wheel, with fair picking so no one repeats a job two weeks running or goes long without one. |
 | [Word Detectives](word-detectives/) | Smartboard activity: tap the nouns, verbs and adjectives in a sentence in different colours. Wrong answers get a child-friendly explanation. |
 | [Fact Blast!](fact-blast/) | Addition and subtraction facts to 24, with chilli levels, a 1-minute challenge, number line hints and a tricky-facts review. |
 
