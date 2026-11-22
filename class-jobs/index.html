@@ -126,7 +126,7 @@ td.gap2{background:#FFF3CF}
 </head>
 <body>
 <div id="app"></div>
-<script id="state" type="application/json">{"v":1,"students":[],"jobs":[{"n":"Door Holder","e":"🚪"},{"n":"Line Ender","e":"🔚"},{"n":"Lights Monitor","e":"💡"},{"n":"Messenger","e":"📬"},{"n":"Board Cleaner","e":"🧽"},{"n":"Librarian","e":"📚"},{"n":"Paper Passer","e":"📄"},{"n":"Tidy-Up Inspector","e":"🧹"}],"weeks":[],"nextLL":0}</script>
+<script id="state" type="application/json">{"v":1,"students":[],"jobs":[{"n":"Lunch Helper","e":"🍎","c":2},{"n":"Materials Manager","e":"✏️","c":2},{"n":"Tech Support","e":"💻","c":2},{"n":"Door Holder","e":"🚪","c":1},{"n":"Line Ender","e":"🔚","c":1},{"n":"Lights Monitor","e":"💡","c":1}],"weeks":[],"nextLL":0}</script>
 <script id="main-js">
 (function(){
 "use strict";
@@ -182,11 +182,24 @@ function nextWeekDate(){
   }
   return iso(thisMon);
 }
+const cnt = j => Math.max(1, j.c || 1);
+const base = key => key.replace(/ #\d+$/,'');
+function slots(){ const out = []; S.jobs.forEach(j => { const c = cnt(j); for(let k=1;k<=c;k++) out.push({ job:j, key: c > 1 ? j.n + ' #' + k : j.n, k, c }); }); return out; }
+function jobByName(n){ return S.jobs.find(j => j.n === n) || { n, e:'✅', c:1 }; }
 function jobOf(week, name){
+  if(!name) return null;
   if(week.ll === name) return LL_JOB;
-  for(const j of S.jobs){ if(week.a[j.n] === name) return j; }
-  for(const k in week.a){ if(week.a[k] === name) return {n:k, e:'✅'}; }
+  for(const k in week.a){ if(week.a[k] === name) return jobByName(base(k)); }
   return null;
+}
+function jobCard(j, kids, extra){
+  return `<div class="job ${extra||''}">${extra==='ll'?'<span class="tagx">In order</span>':''}<div class="em">${j.e}</div><div class="jn">${esc(j.n)}</div>${kids.map(k => `<div class="kid">${esc(k || '—')}</div>`).join('')}</div>`;
+}
+function groupWeek(a){
+  const groups = [];
+  S.jobs.forEach(j => { const keys = Object.keys(a).filter(k => base(k) === j.n); if(keys.length) groups.push({ j, keys }); });
+  Object.keys(a).forEach(k => { if(groups.some(g => g.keys.includes(k))) return; const g = groups.find(g => g.j.n === base(k)); if(g) g.keys.push(k); else groups.push({ j:{n:base(k),e:'✅',c:1}, keys:[k] }); });
+  return groups;
 }
 
 /* ---------- the fair picker ---------- */
@@ -206,11 +219,12 @@ function plan(away){
     info[s] = { gap: W - last, lastWeekJob, counts, recent };
   });
   const pool = S.students.filter(s => s !== ll && !away.includes(s));
-  const jobs = S.jobs.slice().sort(() => Math.random() - .5);
+  const all = slots().sort(() => Math.random() - .5);
   const taken = new Set(), a = {}, order = [];
-  jobs.forEach(j => {
+  all.forEach(slot => {
+    const j = slot.job;
     const cands = pool.filter(s => !taken.has(s));
-    if(!cands.length){ a[j.n] = ''; order.push({ job:j, cands:[], pick:'' }); return; }
+    if(!cands.length){ a[slot.key] = ''; order.push({ job:j, slot, cands:[], pick:'' }); return; }
     let best = null, bestScore = -Infinity;
     cands.forEach(s => {
       const I = info[s];
@@ -221,9 +235,15 @@ function plan(away){
       sc += Math.random() * 10;                      // shuffle ties
       if(sc > bestScore){ bestScore = sc; best = s; }
     });
-    taken.add(best); a[j.n] = best;
-    order.push({ job:j, cands, pick:best });
+    taken.add(best); a[slot.key] = best;
+    order.push({ job:j, slot, cands, pick:best });
   });
+  // spin in a mixed-up job order, but keep both helpers for the same job together
+  const rank = {}; S.jobs.forEach(j => rank[j.n] = Math.random());
+  order.sort((x,y) => (rank[x.job.n] - rank[y.job.n]) || (x.slot.k - y.slot.k));
+  // each wheel shows the children still free at that point in the spin order
+  const used = new Set();
+  order.forEach(o => { o.cands = pool.filter(s => !used.has(s)); if(o.pick) used.add(o.pick); });
   return { d: nextWeekDate(), ll, llIdx, a, order, away: away.slice() };
 }
 
@@ -270,13 +290,12 @@ function boardHTML(readOnly){
   const W = S.weeks.length;
   if(!W){
     return `<div class="empty"><div class="big">🎡</div><h2>Ready for the first week!</h2>
-      <p>${S.students.length} children and ${S.jobs.length + 1} jobs. Line Leader goes in class order. Every other job is spun fairly.</p>
+      <p>${S.students.length} children and ${slots().length + 1} jobs. Line Leader goes in class order. Every other job is spun fairly.</p>
       ${readOnly ? '' : '<button class="btn" id="newWeek">Spin this week\'s jobs</button>'}</div>`;
   }
   const wk = S.weeks[W-1];
-  const all = [{ j:LL_JOB, kid:wk.ll, ll:true }].concat(S.jobs.filter(j => j.n in wk.a).map(j => ({ j, kid:wk.a[j.n] })));
-  Object.keys(wk.a).forEach(k => { if(!S.jobs.some(j => j.n === k)) all.push({ j:{n:k,e:'✅'}, kid:wk.a[k] }); });
-  const withJob = new Set(all.map(x => x.kid));
+  const groups = groupWeek(wk.a);
+  const withJob = new Set([wk.ll].concat(Object.values(wk.a)));
   const resting = S.students.filter(s => !withJob.has(s));
   const nextLL = S.students.length ? S.students[((S.nextLL % S.students.length)+S.students.length)%S.students.length] : '';
   let h = `<div class="weekHead"><div><h1>Jobs for the week of ${esc(nice(wk.d))}</h1>
@@ -284,12 +303,16 @@ function boardHTML(readOnly){
     ${readOnly ? '' : `<div class="row">
       <button class="btn ghost small" id="editBtn">${editMode ? 'Done swapping' : 'Swap a job'}</button>
       <button class="btn" id="newWeek">Spin next week 🎡</button></div>`}</div><div class="grid">`;
-  all.forEach(x => {
-    if(editMode && !x.ll){
-      const opts = ['<option value="">(nobody)</option>'].concat(S.students.filter(s => s !== wk.ll).map(s => `<option ${s===x.kid?'selected':''}>${esc(s)}</option>`)).join('');
-      h += `<div class="job"><div class="em">${x.j.e}</div><div class="jn">${esc(x.j.n)}</div><select data-swap="${esc(x.j.n)}">${opts}</select></div>`;
+  h += jobCard(LL_JOB, [wk.ll], 'll');
+  groups.forEach(g => {
+    if(editMode){
+      const sels = g.keys.map(key => {
+        const opts = ['<option value="">(nobody)</option>'].concat(S.students.filter(s => s !== wk.ll).map(s => `<option ${s===wk.a[key]?'selected':''}>${esc(s)}</option>`)).join('');
+        return `<select data-swap="${esc(key)}">${opts}</select>`;
+      }).join('');
+      h += `<div class="job"><div class="em">${g.j.e}</div><div class="jn">${esc(g.j.n)}</div>${sels}</div>`;
     } else {
-      h += `<div class="job ${x.ll?'ll':''}">${x.ll?'<span class="tagx">In order</span>':''}<div class="em">${x.j.e}</div><div class="jn">${esc(x.j.n)}</div><div class="kid">${esc(x.kid || '—')}</div></div>`;
+      h += jobCard(g.j, g.keys.map(k => wk.a[k]));
     }
   });
   h += '</div>';
@@ -319,13 +342,13 @@ function fairHTML(){
 }
 
 function setupHTML(readOnly){
-  const jobsText = S.jobs.map(j => j.e + ' ' + j.n).join('\n');
+  const jobsText = S.jobs.map(j => j.e + ' ' + j.n + (cnt(j) > 1 ? ' x' + cnt(j) : '')).join('\n');
   const n = S.students.length;
   const opts = S.students.map((s,i) => `<option value="${i}" ${i === ((S.nextLL%n)+n)%n ? 'selected':''}>${esc(s)}</option>`).join('');
   return `<div class="setup">
     <div class="panel"><h2>👧 Your class</h2><p>One name per line, in line order. Line Leader goes down this list one child each week.</p>
       <textarea id="stuText" placeholder="Type each child's name on its own line" ${readOnly?'disabled':''}>${esc(S.students.join('\n'))}</textarea></div>
-    <div class="panel"><h2>🧰 Jobs</h2><p>One job per line. Put an emoji first if you like.</p>
+    <div class="panel"><h2>🧰 Jobs</h2><p>One job per line. Put an emoji first if you like. For a job that takes more than one child, add <b>x2</b> at the end, like “Lunch Helper x2”.</p>
       <div class="fixed">⭐ Line Leader is always included and goes in order.</div>
       <textarea id="jobText" ${readOnly?'disabled':''}>${esc(jobsText)}</textarea></div>
     <div class="panel"><h2>⭐ Next Line Leader</h2><p>Who should be Line Leader the next time you spin?</p>
@@ -337,9 +360,12 @@ function setupHTML(readOnly){
 
 function parseJobs(text){
   return text.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    let c = 1; const cm = l.match(/\s*[x×]\s*(\d+)\s*$/i);
+    if(cm){ c = Math.min(10, Math.max(1, parseInt(cm[1],10))); l = l.slice(0, cm.index).trim(); }
     const m = l.match(/^(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)\s*(.+)$/u);
-    return m ? { e:m[1], n:m[2].trim() } : { e:'✅', n:l };
-  }).filter(j => j.n.toLowerCase() !== 'line leader');
+    const j = m ? { e:m[1], n:m[2].trim() } : { e:'✅', n:l };
+    j.n = j.n.replace(/\s*#\d+$/,''); j.c = c; return j;
+  }).filter(j => j.n && j.n.toLowerCase() !== 'line leader');
 }
 
 /* ---------- wiring ---------- */
@@ -408,15 +434,15 @@ function drawOverlay(){
   } else if(sp.step === 'job'){
     const cur = sp.p.order[sp.i-1];
     body = `<div class="spinArea"><div class="wheelBox"><div class="pointer"></div><canvas id="wheel" width="1000" height="1000"></canvas><div class="hub">${cur.job.e}</div></div>
-      <div class="side"><div class="now-em">${cur.job.e}</div><div class="now-job">${esc(cur.job.n)}</div>
+      <div class="side"><div class="now-em">${cur.job.e}</div><div class="now-job">${esc(cur.job.n)}${cur.slot.c > 1 ? `<div style="font-size:.5em;color:var(--muted);font-weight:600;margin-top:6px">${cur.slot.k} of ${cur.slot.c}</div>` : ''}</div>
       <div class="result" id="result">${sp.landed ? esc(cur.pick) : ''}</div>
       <div class="row">${sp.landed ? '<button class="btn teal" id="nextStep">' + (sp.i >= sp.p.order.length ? 'See all the jobs ➜' : 'Next job ➜') + '</button>' : `<button class="btn" id="spinBtn" ${cur.cands.length ? '' : 'disabled'}>Spin!</button>`}</div>
       ${sp.landed ? '' : `<div class="hint">${cur.cands.length ? 'The wheel only shows children who haven\'t got a job yet this week.' : 'No one is left for this job.'}</div>`}
       ${sp.landed ? '' : '<button class="danger" id="skipAll">Skip the spinning and fill in the rest</button>'}</div></div>`;
   } else if(sp.step === 'done'){
-    const items = [{ j:LL_JOB, kid:sp.p.ll }].concat(sp.p.order.map(x => ({ j:x.job, kid:x.pick })));
+    const cards = jobCard(LL_JOB, [sp.p.ll], 'll') + groupWeek(sp.p.a).map(g => jobCard(g.j, g.keys.map(k => sp.p.a[k]))).join('');
     body = `<div class="stepTitle">Here are this week's jobs! 🎉</div><div class="stepSub">Week of ${esc(nice(sp.p.d))}</div>
-      <div class="grid" style="width:100%;max-width:1200px;margin-top:18px">${items.map((x,k) => `<div class="job ${k===0?'ll':''}"><div class="em">${x.j.e}</div><div class="jn">${esc(x.j.n)}</div><div class="kid">${esc(x.kid || '—')}</div></div>`).join('')}</div>
+      <div class="grid" style="width:100%;max-width:1200px;margin-top:18px">${cards}</div>
       <div class="row" style="margin-top:22px"><button class="btn ghost" id="respin">Spin again</button><button class="btn teal" id="saveWeek">Save this week ✓</button></div>`;
   }
   o.innerHTML = `<div class="ov-top"><button class="icon" id="closeOv" aria-label="Close">✕</button><div class="prog">${pips}</div><div style="width:46px"></div></div>${body}`;
