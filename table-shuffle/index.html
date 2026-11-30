@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Table Shuffle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style id="main-css">
+:root{
+  --bg:#F3F0FF; --ink:#1F2A37; --muted:#5F6B7A; --line:#DDD6F3;
+  --t1:#FF6B4A; --t2:#13A093; --t3:#7A5CFA; --t4:#F2A900; --t5:#2F80ED; --t6:#EB5A9B;
+  --coral:#FF6B4A; --coral-d:#D9512F; --teal:#13A093; --teal-d:#0C7C72; --grape:#7A5CFA; --grape-d:#5B40CF;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{font-family:'Fredoka',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none;touch-action:manipulation}
+.wrap{max-width:1280px;margin:0 auto;padding:16px 20px 40px}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{font-size:clamp(24px,2.6vw,34px);font-weight:700}
+.tabs{display:flex;gap:6px;background:#fff;border:3px solid var(--line);border-radius:999px;padding:4px;margin-left:auto}
+.tab{padding:8px 16px;border-radius:999px;font-weight:600;color:var(--muted);font-size:17px;white-space:nowrap}
+.tab[aria-pressed="true"]{background:var(--grape);color:#fff}
+.icon{width:46px;height:46px;border-radius:50%;border:3px solid var(--line);background:#fff;font-size:20px;display:grid;place-items:center}
+.saveNote{font-size:14px;color:var(--muted);width:100%;text-align:right}
+.btn{font-weight:600;border-radius:999px;padding:13px 28px;font-size:clamp(18px,1.8vw,23px);color:#fff;background:var(--coral);box-shadow:0 5px 0 var(--coral-d);transition:transform .08s,box-shadow .08s;white-space:nowrap}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--coral-d)}
+.btn.teal{background:var(--teal);box-shadow:0 5px 0 var(--teal-d)}
+.btn.teal:active{box-shadow:0 1px 0 var(--teal-d)}
+.btn.ghost{background:#fff;color:var(--ink);border:3px solid var(--line);box-shadow:0 5px 0 var(--line)}
+.btn.ghost:active{box-shadow:0 1px 0 var(--line)}
+.btn:disabled{opacity:.5;pointer-events:none}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:center}
+.danger{color:#C2412D;font-weight:600;text-decoration:underline;font-size:16px;margin-top:10px}
+
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:22px 0 16px}
+.head h1{font-size:clamp(30px,3.6vw,48px);line-height:1.05}
+.head .sub{color:var(--muted);font-size:clamp(16px,1.6vw,20px);margin-top:4px}
+.tables{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.tbl{background:#fff;border:4px solid var(--c);border-radius:28px;padding:16px 18px 20px;position:relative}
+.tbl h2{font-size:clamp(24px,2.4vw,32px);color:var(--c);display:flex;align-items:center;gap:10px}
+.tbl h2 .dot{width:22px;height:22px;border-radius:50%;background:var(--c)}
+.tbl .seats{font-size:15px;color:var(--muted);margin-bottom:8px}
+.tbl ul{list-style:none;display:flex;flex-direction:column;gap:6px}
+.tbl li{font-size:clamp(24px,2.5vw,32px);font-weight:600;line-height:1.15;background:#F8F7FC;border-radius:14px;padding:6px 12px;display:flex;align-items:center;gap:8px}
+.tbl li.empty{color:#B8B2CC;font-weight:500;border:2px dashed #E2DCF2;background:#fff}
+.tbl li .pin{font-size:.7em}
+.tbl li.new{animation:pop .5s cubic-bezier(.3,1.7,.5,1)}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+.emptyState{text-align:center;padding:60px 20px}
+.emptyState .big{font-size:80px}
+.emptyState h2{font-size:34px;margin-top:6px}
+.emptyState p{color:var(--muted);font-size:20px;margin:8px auto 22px;max-width:580px}
+.mixnote{text-align:center;color:var(--muted);font-size:17px;margin-top:14px}
+
+.overlay{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;flex-direction:column;padding:16px 16px 20px;overflow:auto}
+.ov-top{width:100%;max-width:1300px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.ov-top .count{flex:1;text-align:center;font-size:20px;font-weight:600;color:var(--muted)}
+.ov-main{flex:1;width:100%;max-width:1300px;margin:10px auto 0;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center}
+@media (max-width:900px){ .ov-main{grid-template-columns:1fr} }
+.stagebox{display:flex;flex-direction:column;align-items:center;gap:14px}
+.who{font-size:clamp(44px,6vw,80px);font-weight:700;line-height:1;text-align:center}
+.who small{display:block;font-size:.32em;color:var(--muted);font-weight:600;margin-bottom:8px}
+.wheelBox{position:relative;width:min(46vh,80vw,460px);aspect-ratio:1}
+.wheelBox canvas{width:100%;height:100%;display:block}
+.pointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);border-left:20px solid transparent;border-right:20px solid transparent;border-top:38px solid var(--ink);z-index:2}
+.hub{position:absolute;inset:0;margin:auto;width:18%;height:18%;border-radius:50%;background:#fff;border:6px solid var(--ink);display:grid;place-items:center;font-size:clamp(18px,2.6vw,30px)}
+.result{min-height:1.2em;font-size:clamp(34px,4.6vw,58px);font-weight:700;text-align:center}
+.result.pop{animation:pop .6s cubic-bezier(.3,1.7,.5,1)}
+.pinned{background:#fff;border:4px dashed var(--line);border-radius:30px;padding:24px 34px;text-align:center}
+.pinned .em{font-size:64px}
+.pinned p{font-size:20px;color:var(--muted);margin-top:6px}
+.mini .tables{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mini .tbl{padding:10px 12px 12px;border-radius:20px}
+.mini .tbl h2{font-size:22px}
+.mini .tbl .seats{display:none}
+.mini .tbl li{font-size:20px;padding:4px 10px}
+
+.setup{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:18px;margin-top:20px}
+.panel{background:#fff;border:3px solid var(--line);border-radius:22px;padding:18px}
+.panel h2{font-size:24px}
+.panel p{color:var(--muted);font-size:16px;margin:4px 0 10px}
+.panel textarea{width:100%;min-height:330px;border:3px solid var(--line);border-radius:14px;padding:12px;font-size:19px;line-height:1.5;resize:vertical}
+.trow{display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:18px}
+.trow input{border:3px solid var(--line);border-radius:12px;padding:6px 10px;font-size:18px;width:100%}
+.trow input.num{width:70px;text-align:center}
+.trow select{border:3px solid var(--line);border-radius:12px;padding:6px 8px;font-size:18px;background:#fff}
+.small{font-size:15px;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:12px 24px;font-size:19px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+.toast.on{opacity:1}
+.confetti{position:fixed;top:-20px;width:13px;height:17px;border-radius:3px;z-index:60;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script id="state" type="application/json">{"v":1,"students":[],"tables":[{"n":"Table 1","c":4},{"n":"Table 2","c":4},{"n":"Table 3","c":3},{"n":"Table 4","c":3}],"fixed":{},"apart":[],"history":[]}</script>
+<script id="main-js">
+(function(){
+"use strict";
+const TCOL = ['#FF6B4A','#13A093','#7A5CFA','#E09B00','#2F80ED','#EB5A9B','#1FA673','#9B51E0'];
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CSS = document.getElementById('main-css').outerHTML;
+const JS = document.getElementById('main-js').outerHTML;
+function buildDoc(state){
+  const json = JSON.stringify(state).replace(/</g,'\\u003c');
+  return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Table Shuffle</title>\n' +
+    '<link rel="preconnect" href="https://fonts.googleapis.com">\n<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">\n' +
+    CSS + '\n</head>\n<body>\n<div id="app"></div>\n<script id="state" type="application/json">' + json + '<\/script>\n' + JS + '\n</body>\n</html>\n';
+}
+let S;
+try{ S = JSON.parse(document.getElementById('state').textContent); }catch(e){ S = {v:1,students:[],tables:[],fixed:{},apart:[],history:[]}; }
+if(!Array.isArray(S.apart)) S.apart = [];
+let art = null, mode = 'loading';
+const LS = 'table-shuffle-state';
+function lsGet(){ try{ const v = localStorage.getItem(LS); return v ? JSON.parse(v) : null; }catch(e){ return null; } }
+function lsSet(v){ try{ localStorage.setItem(LS, JSON.stringify(v)); }catch(e){} }
+async function save(msg){
+  if(art){
+    try{ await art.publish(buildDoc(S)); toast(msg || 'Saved'); return; }
+    catch(e){
+      const code = (e && (e.code || e.name || e.message)) || '';
+      if(/conflict/i.test(code)){ toast('Someone else saved first. Reloading…'); return; }
+      if(/not_granted|not_writer/i.test(code)){ mode = 'readonly'; render(); toast('Only the teacher can save changes'); return; }
+    }
+  }
+  lsSet(S); toast((msg || 'Saved') + ' (this device)');
+}
+const colourOf = i => TCOL[i % TCOL.length];
+const totalSeats = () => S.tables.reduce((a,t) => a + t.c, 0);
+
+/* ---------- the shuffle ---------- */
+function pairKey(a,b){ return a < b ? a + '|' + b : b + '|' + a; }
+function lastPairs(){
+  const set = new Set(); const h = S.history[S.history.length-1];
+  if(h) h.groups.forEach(g => { for(let i=0;i<g.length;i++) for(let j=i+1;j<g.length;j++) set.add(pairKey(g[i],g[j])); });
+  return set;
+}
+function lastTableOf(){
+  const m = {}; const h = S.history[S.history.length-1];
+  if(h) h.groups.forEach((g,ti) => g.forEach(n => m[n] = ti));
+  return m;
+}
+function shuffleArr(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function plan(away){
+  const present = S.students.filter(s => !away.includes(s));
+  const fixed = {}; Object.keys(S.fixed).forEach(n => { const t = S.fixed[n]; if(present.includes(n) && t >= 0 && t < S.tables.length) fixed[n] = t; });
+  const free = present.filter(n => !(n in fixed));
+  const prevPairs = lastPairs(), prevTable = lastTableOf();
+  const apartSet = new Set(S.apart.filter(p => p.length === 2).map(p => pairKey(p[0],p[1])));
+  // two fixed children who must be kept apart can't share a table
+  for(const a in fixed) for(const b in fixed) if(a < b && fixed[a] === fixed[b] && apartSet.has(pairKey(a,b))) return null;
+  let best = null, bestScore = Infinity;
+  for(let tries=0; tries<600; tries++){
+    const groups = S.tables.map(() => []);
+    Object.keys(fixed).forEach(n => groups[fixed[n]].push(n));
+    const order = shuffleArr(free.slice());
+    let ok = true;
+    for(const n of order){
+      const open = groups.map((g,i) => i).filter(i => groups[i].length < S.tables[i].c && !groups[i].some(m => apartSet.has(pairKey(n,m))));
+      if(!open.length){ ok = false; break; }
+      groups[open[Math.floor(Math.random()*open.length)]].push(n);
+    }
+    if(!ok) continue;
+    let score = 0;
+    groups.forEach((g,ti) => { for(let i=0;i<g.length;i++){ if(prevTable[g[i]] === ti && !(g[i] in fixed)) score += 1; for(let j=i+1;j<g.length;j++) if(prevPairs.has(pairKey(g[i],g[j]))) score += 3; } });
+    if(score < bestScore){ bestScore = score; best = groups; if(score === 0) break; }
+  }
+  if(!best) return null;
+  // everyone is revealed the same way, in a random order, so nobody can tell who had a set seat
+  const seq = [];
+  best.forEach((g,ti) => g.forEach(n => seq.push({ n, t: ti, pinned:false })));
+  shuffleArr(seq);
+  return { d: new Date().toISOString().slice(0,10), groups: best, seq, away, repeats: bestScore };
+}
+
+/* ---------- sound ---------- */
+let ac = null, soundOn = true;
+try{ soundOn = localStorage.getItem('table-shuffle-sound') !== '0'; }catch(e){}
+function audio(){ if(!ac){ try{ ac = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(ac && ac.state === 'suspended') ac.resume().catch(()=>{}); return ac; }
+function tone(f,d,delay=0,type='sine',vol=.12){ if(!soundOn) return; const A = audio(); if(!A) return;
+  try{ const o=A.createOscillator(), g=A.createGain(); o.type=type; o.frequency.value=f; const s=A.currentTime+delay; g.gain.setValueAtTime(.0001,s); g.gain.exponentialRampToValueAtTime(vol,s+.01); g.gain.exponentialRampToValueAtTime(.0001,s+d); o.connect(g); g.connect(A.destination); o.start(s); o.stop(s+d+.05); }catch(e){} }
+const tick = () => tone(1400,.03,0,'square',.04);
+const ding = () => { tone(784,.15); tone(1047,.25,.1); };
+const fanfare = () => [523,659,784,1047].forEach((f,i)=>tone(f,.22,i*.1));
+
+/* ---------- screens ---------- */
+let tab = 'now', ov = null;
+function tablesHTML(groups, highlight){
+  return '<div class="tables">' + S.tables.map((t,i) => {
+    const kids = (groups && groups[i]) || [];
+    let lis = kids.map(n => `<li class="${highlight===n?'new':''}">${esc(n)}</li>`).join('');
+    for(let k=kids.length;k<t.c;k++) lis += '<li class="empty">empty seat</li>';
+    return `<div class="tbl" style="--c:${colourOf(i)}"><h2><span class="dot"></span>${esc(t.n)}</h2><div class="seats">${t.c} seats</div><ul>${lis}</ul></div>`;
+  }).join('') + '</div>';
+}
+function render(){
+  if(!S.students.length && tab !== 'setup') tab = 'setup';
+  const ro = mode === 'readonly';
+  let h = `<div class="wrap"><header class="top"><div class="brand">🎲 Table Shuffle</div>
+    <nav class="tabs"><button class="tab" data-tab="now" aria-pressed="${tab==='now'}">Our tables</button><button class="tab" data-tab="setup" aria-pressed="${tab==='setup'}">Teacher settings</button></nav>
+    <button class="icon" id="soundBtn" aria-label="Sound on or off">${soundOn?'🔊':'🔇'}</button>
+    ${mode==='local' ? '<div class="saveNote">Saving on this device only</div>' : ''}</header>`;
+  if(tab === 'now'){
+    const last = S.history[S.history.length-1];
+    if(!last){
+      h += `<div class="emptyState"><div class="big">🎲</div><h2>Time for new tables!</h2><p>${S.students.length} children, ${S.tables.length} tables, ${totalSeats()} seats.</p>${ro?'':'<button class="btn" id="go">Shuffle the tables 🎲</button>'}</div>`;
+    } else {
+      const d = new Date(last.d + 'T12:00:00').toLocaleDateString('en-IE',{weekday:'long',day:'numeric',month:'long'});
+      h += `<div class="head"><div><h1>Our tables</h1><div class="sub">Shuffled on ${esc(d)}</div></div>${ro?'':'<button class="btn" id="go">Shuffle again 🎲</button>'}</div>` + tablesHTML(last.groups);
+      if(S.history.length > 1) h += `<div class="mixnote">${last.repeats === 0 ? 'Everyone has new tablemates this time.' : 'Mixed up as much as the fixed seats allow.'}</div>`;
+      if(!ro) h += '<div class="row" style="margin-top:14px"><button class="danger" id="undo">Undo this shuffle</button></div>';
+    }
+  } else h += setupHTML(ro);
+  h += '</div>';
+  $('#app').innerHTML = h;
+  wire();
+}
+function setupHTML(ro){
+  const opt = (sel) => '<option value="-1">Anywhere</option>' + S.tables.map((t,i) => `<option value="${i}" ${sel===i?'selected':''}>${esc(t.n)}</option>`).join('');
+  const fixedRows = S.students.map(n => `<div class="trow"><span style="flex:1">${esc(n)}</span><select data-fix="${esc(n)}" ${ro?'disabled':''}>${opt(n in S.fixed ? S.fixed[n] : -1)}</select></div>`).join('');
+  return `<div class="setup">
+    <div class="panel"><h2>👧 Your class</h2><p>One name per line.</p><textarea id="stuText" ${ro?'disabled':''}>${esc(S.students.join('\n'))}</textarea></div>
+    <div class="panel"><h2>🪑 Tables</h2><p>Name each table and how many seats it has.</p>
+      <div id="tblRows">${S.tables.map((t,i) => `<div class="trow"><span class="dot" style="width:18px;height:18px;border-radius:50%;background:${colourOf(i)};flex:none"></span><input data-tn="${i}" value="${esc(t.n)}" ${ro?'disabled':''}><input class="num" data-tc="${i}" type="number" min="1" max="10" value="${t.c}" ${ro?'disabled':''}></div>`).join('')}</div>
+      ${ro?'':'<div class="row" style="justify-content:flex-start"><button class="danger" id="addT">+ Add a table</button><button class="danger" id="remT">− Remove last table</button></div>'}
+      <p class="small" id="seatCount"></p></div>
+    <div class="panel"><h2>Must sit at</h2><p>Choose a table for any child who always needs to sit there. They still spin like everyone else, and the wheel quietly lands on their table, so the class never sees it's set.</p>${fixedRows}
+      <h2 style="margin-top:18px">Keep apart</h2><p>One pair per line, like “Riccardo + Gianna”. These children are never put at the same table.</p>
+      <textarea id="apartText" style="min-height:110px" ${ro?'disabled':''}>${esc(S.apart.map(p => p.join(' + ')).join('\n'))}</textarea>
+      ${ro?'':'<div class="row" style="margin-top:18px"><button class="btn teal" id="saveSetup">Save</button></div><div class="row"><button class="danger" id="clearHist">Clear table history</button></div>'}</div>
+  </div>`;
+}
+
+let clearArmed = false, undoArmed = false;
+function wire(){
+  document.querySelectorAll('.tab').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
+  $('#soundBtn').onclick = () => { soundOn = !soundOn; try{ localStorage.setItem('table-shuffle-sound', soundOn?'1':'0'); }catch(e){} render(); };
+  const go = $('#go'); if(go) go.onclick = () => { audio(); startShuffle(); };
+  const un = $('#undo'); if(un) un.onclick = async () => {
+    if(!undoArmed){ undoArmed = true; un.textContent = 'Tap again to undo'; setTimeout(() => { undoArmed = false; if(un.isConnected) un.textContent = 'Undo this shuffle'; }, 3500); return; }
+    undoArmed = false; S.history.pop(); await save('Shuffle undone'); render();
+  };
+  const seatCount = $('#seatCount');
+  function countSeats(){ if(!seatCount) return; const seats = [...document.querySelectorAll('[data-tc]')].reduce((a,i) => a + (parseInt(i.value,10)||0), 0); const kids = $('#stuText').value.split('\n').map(s=>s.trim()).filter(Boolean).length; seatCount.textContent = `${seats} seats for ${kids} children` + (seats < kids ? ' (not enough seats!)' : ''); seatCount.style.color = seats < kids ? '#C2412D' : ''; }
+  if(seatCount){ countSeats(); document.querySelectorAll('[data-tc]').forEach(i => i.oninput = countSeats); $('#stuText').oninput = countSeats; }
+  function readForm(){
+    S.tables = [...document.querySelectorAll('[data-tn]')].map((inp,i) => ({ n: inp.value.trim() || ('Table ' + (i+1)), c: Math.max(1, Math.min(10, parseInt(document.querySelector(`[data-tc="${i}"]`).value,10) || 1)) }));
+  }
+  const at = $('#addT'); if(at) at.onclick = () => { readForm(); S.tables.push({ n:'Table ' + (S.tables.length+1), c:4 }); render(); };
+  const rt = $('#remT'); if(rt) rt.onclick = () => { readForm(); if(S.tables.length > 1){ S.tables.pop(); Object.keys(S.fixed).forEach(n => { if(S.fixed[n] >= S.tables.length) delete S.fixed[n]; }); } render(); };
+  const ss = $('#saveSetup'); if(ss) ss.onclick = async () => {
+    const names = $('#stuText').value.split('\n').map(s => s.trim()).filter(Boolean);
+    if(new Set(names).size < names.length){ toast('Two children have the same name. Add an initial.'); return; }
+    readForm();
+    const fixed = {}; document.querySelectorAll('[data-fix]').forEach(sel => { const v = +sel.value; if(v >= 0 && names.includes(sel.dataset.fix)) fixed[sel.dataset.fix] = v; });
+    const per = {}; Object.values(fixed).forEach(t => per[t] = (per[t]||0) + 1);
+    for(const t in per){ if(per[t] > S.tables[t].c){ toast(`Too many children are fixed to ${S.tables[t].n}`); return; } }
+    if(S.tables.reduce((a,t)=>a+t.c,0) < names.length){ toast('There are not enough seats for everyone'); return; }
+    const apart = [];
+    for(const line of $('#apartText').value.split('\n')){
+      const parts = line.split(/\s*(?:\+|&|,|\band\b)\s*/i).map(x => x.trim()).filter(Boolean);
+      if(!parts.length) continue;
+      const fix = parts.map(x => names.find(n => n.toLowerCase() === x.toLowerCase()));
+      if(parts.length !== 2 || fix.includes(undefined)){ toast(`Check “${line.trim()}”: use two names from your class`); return; }
+      apart.push(fix);
+    }
+    for(const [a,b] of apart){ if(a in fixed && b in fixed && fixed[a] === fixed[b]){ toast(`${a} and ${b} are kept apart but set to the same table`); return; } }
+    S.students = names; S.fixed = fixed; S.apart = apart;
+    await save('Class and tables saved'); tab = 'now'; render();
+  };
+  const ch = $('#clearHist'); if(ch) ch.onclick = async () => {
+    if(!clearArmed){ clearArmed = true; ch.textContent = 'Tap again to clear the history'; setTimeout(() => { clearArmed = false; if(ch.isConnected) ch.textContent = 'Clear table history'; }, 3500); return; }
+    clearArmed = false; S.history = []; await save('History cleared'); render();
+  };
+}
+
+/* ---------- shuffle show ---------- */
+function startShuffle(){
+  if(totalSeats() < S.students.length){ toast('There are not enough seats. Check Teacher settings.'); return; }
+  ov = { step:'away', away:[], p:null, i:0, landed:false, angle:0, shown:S.tables.map(() => []) };
+  drawOv();
+}
+function closeOv(){ ov = null; const o = $('#ov'); if(o) o.remove(); }
+function drawOv(){
+  let o = $('#ov'); if(!o){ o = document.createElement('div'); o.id = 'ov'; o.className = 'overlay'; document.body.appendChild(o); }
+  let body = '', count = '';
+  if(ov.step === 'away'){
+    body = `<div style="max-width:900px;margin:30px auto 0;text-align:center"><div class="who" style="font-size:clamp(30px,3.6vw,44px)">Is anyone away today?</div>
+      <p style="color:var(--muted);font-size:19px;margin-top:8px">Tap anyone who's away so they aren't given a seat. Otherwise, go straight to shuffling.</p>
+      <div class="row" style="margin:18px 0">${S.students.map(s => `<button class="btn ghost" style="font-size:20px;padding:9px 18px;${ov.away.includes(s)?'text-decoration:line-through;color:#C2412D':''}" data-away="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+      <button class="btn" id="startGo">Let's shuffle! 🎲</button></div>`;
+  } else if(ov.step === 'reveal'){
+    const cur = ov.p.seq[ov.i];
+    count = `${ov.i + 1} of ${ov.p.seq.length}`;
+    const t = S.tables[cur.t];
+    let left;
+    if(cur.pinned){
+      left = `<div class="stagebox"><div class="who"><small>Next up</small>${esc(cur.n)}</div>
+        <div class="pinned"><div class="em">📌</div><div class="result" style="color:${colourOf(cur.t)}">${esc(t.n)}</div><p>${esc(cur.n)} always sits here.</p></div>
+        <button class="btn teal" id="nextBtn">${ov.i+1 >= ov.p.seq.length ? 'See our tables ➜' : 'Next ➜'}</button></div>`;
+    } else {
+      left = `<div class="stagebox"><div class="who"><small>Next up</small>${esc(cur.n)}</div>
+        <div class="wheelBox"><div class="pointer"></div><canvas id="wheel" width="900" height="900"></canvas><div class="hub">🎲</div></div>
+        <div class="result" id="result" style="color:${ov.landed ? colourOf(cur.t) : 'inherit'}">${ov.landed ? esc(t.n) + '!' : ''}</div>
+        <div class="row">${ov.landed ? `<button class="btn teal" id="nextBtn">${ov.i+1 >= ov.p.seq.length ? 'See our tables ➜' : 'Next ➜'}</button>` : '<button class="btn" id="spinBtn">Spin!</button>'}</div>
+        ${ov.landed ? '' : '<button class="danger" id="skipAll">Skip the spinning and show everyone</button>'}</div>`;
+    }
+    body = `<div class="ov-main">${left}<div class="mini">${tablesHTML(ov.shown, ov.lastAdded)}</div></div>`;
+  } else if(ov.step === 'done'){
+    body = `<div style="width:100%;max-width:1300px;margin:16px auto 0"><div class="who" style="font-size:clamp(32px,4vw,50px);margin-bottom:16px">Here are our new tables! 🎉</div>${tablesHTML(ov.p.groups)}
+      <div class="row" style="margin-top:22px"><button class="btn ghost" id="again">Shuffle again</button><button class="btn teal" id="saveBtn">Save these tables ✓</button></div></div>`;
+  }
+  o.innerHTML = `<div class="ov-top"><button class="icon" id="closeOv" aria-label="Close">✕</button><div class="count">${count}</div><div style="width:46px"></div></div>${body}`;
+  $('#closeOv').onclick = closeOv;
+  o.querySelectorAll('[data-away]').forEach(b => b.onclick = () => { const s = b.dataset.away, k = ov.away.indexOf(s); if(k >= 0) ov.away.splice(k,1); else ov.away.push(s); drawOv(); });
+  const sg = $('#startGo'); if(sg) sg.onclick = () => {
+    const p = plan(ov.away); if(!p){ toast('No seating works with those rules. Check Teacher settings.'); return; }
+    ov.p = p; ov.step = 'reveal'; ov.i = 0; ov.landed = false; ov.shown = S.tables.map(() => []);
+    if(p.seq[0] && p.seq[0].pinned){ ov.shown[p.seq[0].t].push(p.seq[0].n); ov.lastAdded = p.seq[0].n; ding(); }
+    drawOv();
+  };
+  const nb = $('#nextBtn'); if(nb) nb.onclick = () => {
+    ov.i++; ov.landed = false;
+    if(ov.i >= ov.p.seq.length){ ov.step = 'done'; fanfare(); confetti(); drawOv(); return; }
+    const cur = ov.p.seq[ov.i];
+    if(cur.pinned){ ov.shown[cur.t].push(cur.n); ov.lastAdded = cur.n; ding(); }
+    drawOv();
+  };
+  if(ov.step === 'reveal' && !ov.p.seq[ov.i].pinned) drawWheel(ov.angle);
+  const sb = $('#spinBtn'); if(sb) sb.onclick = () => { sb.disabled = true; spinWheel(); };
+  const sk = $('#skipAll'); if(sk) sk.onclick = () => { ov.step = 'done'; fanfare(); confetti(); drawOv(); };
+  const ag = $('#again'); if(ag) ag.onclick = () => { ov.step = 'away'; drawOv(); };
+  const sv = $('#saveBtn'); if(sv) sv.onclick = async () => {
+    sv.disabled = true;
+    S.history.push({ d: ov.p.d, groups: ov.p.groups, away: ov.p.away, repeats: ov.p.repeats });
+    if(S.history.length > 20) S.history = S.history.slice(-20);
+    closeOv(); tab = 'now'; render(); await save('New tables saved');
+  };
+}
+function wheelSegs(){
+  // one slice for every table that still has an empty seat at this point in the reveal
+  return S.tables.map((t,i) => i).filter(i => ov.shown[i].length < S.tables[i].c);
+}
+function drawWheel(angle){
+  const cv = $('#wheel'); if(!cv) return;
+  const segs = wheelSegs(); const ctx = cv.getContext('2d'); const R = 440, C = 450;
+  ctx.clearRect(0,0,900,900);
+  const seg = Math.PI*2 / segs.length;
+  ctx.save(); ctx.translate(C,C); ctx.rotate(angle);
+  segs.forEach((ti,k) => {
+    const a0 = -Math.PI/2 + k*seg;
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.arc(0,0,R,a0,a0+seg); ctx.closePath();
+    ctx.fillStyle = colourOf(ti); ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = '#fff'; ctx.stroke();
+    ctx.save(); ctx.rotate(a0 + seg/2); ctx.fillStyle = '#fff';
+    ctx.font = '700 64px Fredoka, system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    const label = S.tables[ti].n.replace(/^Table\s*/i,'') || S.tables[ti].n;
+    ctx.fillText(label, R - 40, 0); ctx.restore();
+  });
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(C,C,R,0,Math.PI*2); ctx.lineWidth = 10; ctx.strokeStyle = '#1F2A37'; ctx.stroke();
+}
+function spinWheel(){
+  const cur = ov.p.seq[ov.i]; const segs = wheelSegs(); const k = segs.indexOf(cur.t); const seg = Math.PI*2 / segs.length;
+  const start = ov.angle || 0; const wobble = (Math.random() - .5) * seg * .6;
+  let target = -(k*seg + seg/2) + wobble - Math.PI*2*(4 + Math.floor(Math.random()*2));
+  while(target > start - Math.PI*8) target -= Math.PI*2;
+  const dur = 3000, t0 = performance.now(); let last = -1;
+  const ease = t => 1 - Math.pow(1 - t, 4);
+  function frame(now){
+    const t = Math.min(1, (now - t0) / dur); const ang = start + (target - start) * ease(t); drawWheel(ang);
+    const s = Math.floor(((-ang % (Math.PI*2)) + Math.PI*2) % (Math.PI*2) / seg); if(s !== last){ last = s; tick(); }
+    if(t < 1) requestAnimationFrame(frame);
+    else { ov.angle = ((ang % (Math.PI*2)) + Math.PI*2) % (Math.PI*2); ov.landed = true; ov.shown[cur.t].push(cur.n); ov.lastAdded = cur.n; ding(); drawOv(); const r = $('#result'); if(r) r.classList.add('pop'); }
+  }
+  requestAnimationFrame(frame);
+}
+
+let toastT = null;
+function toast(m){ let t = $('#toast'); if(!t){ t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; document.body.appendChild(t); } t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+function confetti(){ for(let i=0;i<80;i++){ const c = document.createElement('div'); c.className = 'confetti'; c.style.left = Math.random()*100 + 'vw'; c.style.background = TCOL[i % 4]; c.style.animationDuration = (2 + Math.random()*1.8) + 's'; c.style.animationDelay = (Math.random()*.5) + 's'; document.body.appendChild(c); setTimeout(() => c.remove(), 4500); } }
+
+render();
+(async () => {
+  let ns = null;
+  try{ ns = window.claude && window.claude.use ? await window.claude.use('artifact') : null; }catch(e){ ns = null; }
+  if(ns){ art = ns; mode = 'shared'; }
+  else { mode = 'local'; const l = lsGet(); if(l && ((l.history||[]).length > S.history.length || (!S.students.length && (l.students||[]).length))) S = l; }
+  if(!ov) render();
+})();
+})();
+</script>
+</body>
+</html>
