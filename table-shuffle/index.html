@@ -96,7 +96,7 @@ button{cursor:pointer;border:none;background:none;touch-action:manipulation}
 </head>
 <body>
 <div id="app"></div>
-<script id="state" type="application/json">{"v":1,"students":[],"tables":[{"n":"Table 1","c":4},{"n":"Table 2","c":4},{"n":"Table 3","c":3},{"n":"Table 4","c":3}],"fixed":{},"apart":[],"history":[]}</script>
+<script id="state" type="application/json">{"v":1,"students":[],"tables":[{"n":"Table 1","c":4},{"n":"Table 2","c":4},{"n":"Table 3","c":3},{"n":"Table 4","c":3}],"fixed":{},"apart":[],"withOne":[],"history":[]}</script>
 <script id="main-js">
 (function(){
 "use strict";
@@ -114,6 +114,7 @@ function buildDoc(state){
 let S;
 try{ S = JSON.parse(document.getElementById('state').textContent); }catch(e){ S = {v:1,students:[],tables:[],fixed:{},apart:[],history:[]}; }
 if(!Array.isArray(S.apart)) S.apart = [];
+if(!Array.isArray(S.withOne)) S.withOne = [];
 let art = null, mode = 'loading';
 const LS = 'table-shuffle-state';
 function lsGet(){ try{ const v = localStorage.getItem(LS); return v ? JSON.parse(v) : null; }catch(e){ return null; } }
@@ -154,7 +155,7 @@ function plan(away){
   // two fixed children who must be kept apart can't share a table
   for(const a in fixed) for(const b in fixed) if(a < b && fixed[a] === fixed[b] && apartSet.has(pairKey(a,b))) return null;
   let best = null, bestScore = Infinity;
-  for(let tries=0; tries<600; tries++){
+  for(let tries=0; tries<3000; tries++){
     const groups = S.tables.map(() => []);
     Object.keys(fixed).forEach(n => groups[fixed[n]].push(n));
     const order = shuffleArr(free.slice());
@@ -165,6 +166,16 @@ function plan(away){
       groups[open[Math.floor(Math.random()*open.length)]].push(n);
     }
     if(!ok) continue;
+    // "sits with at least one of": the child's table must include someone from their list (when anyone on it is here)
+    let need = true;
+    for(const r of S.withOne){
+      if(!present.includes(r.n)) continue;
+      const here = r.any.filter(x => present.includes(x) && x !== r.n);
+      if(!here.length) continue;
+      const g = groups.find(gr => gr.includes(r.n));
+      if(!g || !g.some(x => here.includes(x))){ need = false; break; }
+    }
+    if(!need) continue;
     let score = 0;
     groups.forEach((g,ti) => { for(let i=0;i<g.length;i++){ if(prevTable[g[i]] === ti && !(g[i] in fixed)) score += 1; for(let j=i+1;j<g.length;j++) if(prevPairs.has(pairKey(g[i],g[j]))) score += 3; } });
     if(score < bestScore){ bestScore = score; best = groups; if(score === 0) break; }
@@ -231,6 +242,8 @@ function setupHTML(ro){
     <div class="panel"><h2>Must sit at</h2><p>Choose a table for any child who always needs to sit there. They still spin like everyone else, and the wheel quietly lands on their table, so the class never sees it's set.</p>${fixedRows}
       <h2 style="margin-top:18px">Keep apart</h2><p>One pair per line, like “Riccardo + Gianna”. These children are never put at the same table.</p>
       <textarea id="apartText" style="min-height:110px" ${ro?'disabled':''}>${esc(S.apart.map(p => p.join(' + ')).join('\n'))}</textarea>
+      <h2 style="margin-top:18px">Sits with at least one of</h2><p>One child per line, then a colon and the children they should have at least one of at their table, like “Mia: Bella, Mina, Summer”.</p>
+      <textarea id="withText" style="min-height:90px" ${ro?'disabled':''}>${esc(S.withOne.map(r => r.n + ': ' + r.any.join(', ')).join('\n'))}</textarea>
       ${ro?'':'<div class="row" style="margin-top:18px"><button class="btn teal" id="saveSetup">Save</button></div><div class="row"><button class="danger" id="clearHist">Clear table history</button></div>'}</div>
   </div>`;
 }
@@ -245,7 +258,7 @@ function wire(){
     undoArmed = false; S.history.pop(); await save('Shuffle undone'); render();
   };
   const seatCount = $('#seatCount');
-  function countSeats(){ if(!seatCount) return; const seats = [...document.querySelectorAll('[data-tc]')].reduce((a,i) => a + (parseInt(i.value,10)||0), 0); const kids = $('#stuText').value.split('\n').map(s=>s.trim()).filter(Boolean).length; seatCount.textContent = `${seats} seats for ${kids} children` + (seats < kids ? ' (not enough seats!)' : ''); seatCount.style.color = seats < kids ? '#C2412D' : ''; }
+  function countSeats(){ if(!seatCount) return; const seats = [...document.querySelectorAll('[data-tc]')].reduce((a,i) => a + (parseInt(i.value,10)||0), 0); const kids = $('#stuText').value.split('\n').map(s=>s.trim()).filter(Boolean).length; seatCount.textContent = `${seats} seats for ${kids} children` + (seats < kids ? ` (mark ${kids-seats} as away when you shuffle)` : ''); seatCount.style.color = seats < kids ? '#C2412D' : ''; }
   if(seatCount){ countSeats(); document.querySelectorAll('[data-tc]').forEach(i => i.oninput = countSeats); $('#stuText').oninput = countSeats; }
   function readForm(){
     S.tables = [...document.querySelectorAll('[data-tn]')].map((inp,i) => ({ n: inp.value.trim() || ('Table ' + (i+1)), c: Math.max(1, Math.min(10, parseInt(document.querySelector(`[data-tc="${i}"]`).value,10) || 1)) }));
@@ -259,7 +272,6 @@ function wire(){
     const fixed = {}; document.querySelectorAll('[data-fix]').forEach(sel => { const v = +sel.value; if(v >= 0 && names.includes(sel.dataset.fix)) fixed[sel.dataset.fix] = v; });
     const per = {}; Object.values(fixed).forEach(t => per[t] = (per[t]||0) + 1);
     for(const t in per){ if(per[t] > S.tables[t].c){ toast(`Too many children are fixed to ${S.tables[t].n}`); return; } }
-    if(S.tables.reduce((a,t)=>a+t.c,0) < names.length){ toast('There are not enough seats for everyone'); return; }
     const apart = [];
     for(const line of $('#apartText').value.split('\n')){
       const parts = line.split(/\s*(?:\+|&|,|\band\b)\s*/i).map(x => x.trim()).filter(Boolean);
@@ -269,7 +281,16 @@ function wire(){
       apart.push(fix);
     }
     for(const [a,b] of apart){ if(a in fixed && b in fixed && fixed[a] === fixed[b]){ toast(`${a} and ${b} are kept apart but set to the same table`); return; } }
-    S.students = names; S.fixed = fixed; S.apart = apart;
+    const withOne = [];
+    for(const line of $('#withText').value.split('\n')){
+      if(!line.trim()) continue;
+      const m = line.split(':');
+      const find = x => names.find(n => n.toLowerCase() === x.trim().toLowerCase());
+      const who = find(m[0] || ''), list = (m[1] || '').split(/\s*(?:,|\+|&|\band\b)\s*/i).filter(x => x.trim()).map(find);
+      if(m.length !== 2 || !who || !list.length || list.includes(undefined)){ toast(`Check “${line.trim()}”: use a name, a colon, then names from your class`); return; }
+      withOne.push({ n: who, any: list.filter(x => x !== who) });
+    }
+    S.students = names; S.fixed = fixed; S.apart = apart; S.withOne = withOne;
     await save('Class and tables saved'); tab = 'now'; render();
   };
   const ch = $('#clearHist'); if(ch) ch.onclick = async () => {
@@ -280,7 +301,6 @@ function wire(){
 
 /* ---------- shuffle show ---------- */
 function startShuffle(){
-  if(totalSeats() < S.students.length){ toast('There are not enough seats. Check Teacher settings.'); return; }
   ov = { step:'away', away:[], p:null, i:0, landed:false, angle:0, shown:S.tables.map(() => []) };
   drawOv();
 }
@@ -318,6 +338,8 @@ function drawOv(){
   $('#closeOv').onclick = closeOv;
   o.querySelectorAll('[data-away]').forEach(b => b.onclick = () => { const s = b.dataset.away, k = ov.away.indexOf(s); if(k >= 0) ov.away.splice(k,1); else ov.away.push(s); drawOv(); });
   const sg = $('#startGo'); if(sg) sg.onclick = () => {
+    const here = S.students.length - ov.away.length;
+    if(here > totalSeats()){ toast(`${here} children but only ${totalSeats()} seats. Mark who's away or add seats.`); return; }
     const p = plan(ov.away); if(!p){ toast('No seating works with those rules. Check Teacher settings.'); return; }
     ov.p = p; ov.step = 'reveal'; ov.i = 0; ov.landed = false; ov.shown = S.tables.map(() => []);
     if(p.seq[0] && p.seq[0].pinned){ ov.shown[p.seq[0].t].push(p.seq[0].n); ov.lastAdded = p.seq[0].n; ding(); }
