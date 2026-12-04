@@ -96,7 +96,7 @@ button{cursor:pointer;border:none;background:none;touch-action:manipulation}
 </head>
 <body>
 <div id="app"></div>
-<script id="state" type="application/json">{"v":1,"students":[],"tables":[{"n":"Table 1","c":4},{"n":"Table 2","c":4},{"n":"Table 3","c":3},{"n":"Table 4","c":3}],"fixed":{},"apart":[],"withOne":[],"history":[]}</script>
+<script id="state" type="application/json">{"v":1,"students":[],"tables":[{"n":"Table 1","c":4},{"n":"Table 2","c":4},{"n":"Table 3","c":3},{"n":"Table 4","c":3}],"fixed":{},"apart":[],"withOne":[],"together":[],"history":[]}</script>
 <script id="main-js">
 (function(){
 "use strict";
@@ -115,6 +115,7 @@ let S;
 try{ S = JSON.parse(document.getElementById('state').textContent); }catch(e){ S = {v:1,students:[],tables:[],fixed:{},apart:[],history:[]}; }
 if(!Array.isArray(S.apart)) S.apart = [];
 if(!Array.isArray(S.withOne)) S.withOne = [];
+if(!Array.isArray(S.together)) S.together = [];
 let art = null, mode = 'loading';
 const LS = 'table-shuffle-state';
 function lsGet(){ try{ const v = localStorage.getItem(LS); return v ? JSON.parse(v) : null; }catch(e){ return null; } }
@@ -152,10 +153,13 @@ function plan(away){
   const free = present.filter(n => !(n in fixed));
   const prevPairs = lastPairs(), prevTable = lastTableOf();
   const apartSet = new Set(S.apart.filter(p => p.length === 2).map(p => pairKey(p[0],p[1])));
+  const togetherSet = new Set(S.together.filter(p => p.length === 2).map(p => pairKey(p[0],p[1])));
+  // a pair that must sit together can't also be fixed to different tables
+  for(const [a,b] of S.together){ if(a in fixed && b in fixed && fixed[a] !== fixed[b]) return null; }
   // two fixed children who must be kept apart can't share a table
   for(const a in fixed) for(const b in fixed) if(a < b && fixed[a] === fixed[b] && apartSet.has(pairKey(a,b))) return null;
   let best = null, bestScore = Infinity;
-  for(let tries=0; tries<3000; tries++){
+  for(let tries=0; tries<8000; tries++){
     const groups = S.tables.map(() => []);
     Object.keys(fixed).forEach(n => groups[fixed[n]].push(n));
     const order = shuffleArr(free.slice());
@@ -176,8 +180,10 @@ function plan(away){
       if(!g || !g.some(x => here.includes(x))){ need = false; break; }
     }
     if(!need) continue;
+    // "keep together": both children (when both are here) share a table
+    if(S.together.some(p => p.length === 2 && present.includes(p[0]) && present.includes(p[1]) && !groups.some(g => g.includes(p[0]) && g.includes(p[1])))) continue;
     let score = 0;
-    groups.forEach((g,ti) => { for(let i=0;i<g.length;i++){ if(prevTable[g[i]] === ti && !(g[i] in fixed)) score += 1; for(let j=i+1;j<g.length;j++) if(prevPairs.has(pairKey(g[i],g[j]))) score += 3; } });
+    groups.forEach((g,ti) => { for(let i=0;i<g.length;i++){ if(prevTable[g[i]] === ti && !(g[i] in fixed)) score += 1; for(let j=i+1;j<g.length;j++) if(prevPairs.has(pairKey(g[i],g[j])) && !togetherSet.has(pairKey(g[i],g[j]))) score += 3; } });
     if(score < bestScore){ bestScore = score; best = groups; if(score === 0) break; }
   }
   if(!best) return null;
@@ -242,6 +248,8 @@ function setupHTML(ro){
     <div class="panel"><h2>Must sit at</h2><p>Choose a table for any child who always needs to sit there. They still spin like everyone else, and the wheel quietly lands on their table, so the class never sees it's set.</p>${fixedRows}
       <h2 style="margin-top:18px">Keep apart</h2><p>One pair per line, like “Riccardo + Gianna”. These children are never put at the same table.</p>
       <textarea id="apartText" style="min-height:110px" ${ro?'disabled':''}>${esc(S.apart.map(p => p.join(' + ')).join('\n'))}</textarea>
+      <h2 style="margin-top:18px">Keep together</h2><p>One pair per line, like “Sultan + Riccardo”. These children always share a table.</p>
+      <textarea id="togetherText" style="min-height:80px" ${ro?'disabled':''}>${esc(S.together.map(p => p.join(' + ')).join('\n'))}</textarea>
       <h2 style="margin-top:18px">Sits with at least one of</h2><p>One child per line, then a colon and the children they should have at least one of at their table, like “Mia: Bella, Mina, Summer”.</p>
       <textarea id="withText" style="min-height:90px" ${ro?'disabled':''}>${esc(S.withOne.map(r => r.n + ': ' + r.any.join(', ')).join('\n'))}</textarea>
       ${ro?'':'<div class="row" style="margin-top:18px"><button class="btn teal" id="saveSetup">Save</button></div><div class="row"><button class="danger" id="clearHist">Clear table history</button></div>'}</div>
@@ -281,6 +289,18 @@ function wire(){
       apart.push(fix);
     }
     for(const [a,b] of apart){ if(a in fixed && b in fixed && fixed[a] === fixed[b]){ toast(`${a} and ${b} are kept apart but set to the same table`); return; } }
+    const together = [];
+    for(const line of $('#togetherText').value.split('\n')){
+      const parts = line.split(/\s*(?:\+|&|,|\band\b)\s*/i).map(x => x.trim()).filter(Boolean);
+      if(!parts.length) continue;
+      const fix = parts.map(x => names.find(n => n.toLowerCase() === x.toLowerCase()));
+      if(parts.length !== 2 || fix.includes(undefined)){ toast(`Check “${line.trim()}”: use two names from your class`); return; }
+      together.push(fix);
+    }
+    for(const [a,b] of together){
+      if(apart.some(p => (p[0]===a&&p[1]===b)||(p[0]===b&&p[1]===a))){ toast(`${a} and ${b} can't be both together and apart`); return; }
+      if(a in fixed && b in fixed && fixed[a] !== fixed[b]){ toast(`${a} and ${b} are kept together but set to different tables`); return; }
+    }
     const withOne = [];
     for(const line of $('#withText').value.split('\n')){
       if(!line.trim()) continue;
@@ -290,7 +310,7 @@ function wire(){
       if(m.length !== 2 || !who || !list.length || list.includes(undefined)){ toast(`Check “${line.trim()}”: use a name, a colon, then names from your class`); return; }
       withOne.push({ n: who, any: list.filter(x => x !== who) });
     }
-    S.students = names; S.fixed = fixed; S.apart = apart; S.withOne = withOne;
+    S.students = names; S.fixed = fixed; S.apart = apart; S.withOne = withOne; S.together = together;
     await save('Class and tables saved'); tab = 'now'; render();
   };
   const ch = $('#clearHist'); if(ch) ch.onclick = async () => {
